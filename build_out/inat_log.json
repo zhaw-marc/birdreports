@@ -1,0 +1,16 @@
+{
+ "started": "2026-12-05T11:31:52+0100",
+ "mode": "incremental",
+ "since": "2025-01-01",
+ "requests": 1,
+ "retries": 0,
+ "fetched": 1,
+ "stored": 20005,
+ "after_cleaning": 19343,
+ "new_pairs": 3691,
+ "cells_with_new_species": 917,
+ "max_updated_at": "2026-12-05T11:17:23+01:00",
+ "latest_observation": "2026-07-31",
+ "fetch_seconds": 1.2,
+ "total_seconds": 1.3
+}

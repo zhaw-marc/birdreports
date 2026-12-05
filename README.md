@@ -102,6 +102,10 @@ docker compose up --build               # als Container, http://localhost:8080
 
 Die Live-Ebene ist von der Analyse getrennt: Sie ändert weder `analysis_cells` noch die Hypothesentests. Der Abruf läuft per Timer (z. B. cron oder Cloud Scheduler) und danach `./run_all.sh --analysis-only`, das die App nur nach bestandenen Tests auf den neuen Stand umschaltet.
 
+### Live-Ebene: erster Abruf und Zusatzfrage zur Laufzeit
+
+Der Vollabgleich am 5. Dezember 2026 holte 20'005 Meldungen (103 Anfragen, keine Wiederholung, 557 s); nach der Bereinigung bleiben 19'343. Daraus ergeben sich 3'691 Art/Quadrat-Paare in 917 Quadraten, die iNaturalist 2020–2024 nicht und seit 2025 gemeldet hat. Der anschliessende inkrementelle Lauf brauchte 1 Anfrage und 1,3 s bei identischem Ergebnis. Die Zeit hängt fast nur an der Zahl der API-Anfragen (rund 5 s pro Seite); die Verarbeitung selbst ist bei dieser Datenmenge vernachlässigbar. Für die zusätzliche Forschungsfrage sind mehrere Messungen über einige Tage geplant, wenn neue Meldungen hinzukommen.
+
 ### Lasttest (Skalierbarkeit)
 
 `loadtest/loadtest.py` öffnet N Sitzungen gleichzeitig wie ein Browser (Websocket, eigener Kernel je Sitzung) und misst die Zeit, bis die App fertig gerechnet hat. Lokal mit `docker-compose.scale.yml` (nginx mit Sticky Sessions über die marimo-Sitzungs-ID, je Replika 1 CPU und 1 GiB); Rohdaten in `loadtest/result.json`.
