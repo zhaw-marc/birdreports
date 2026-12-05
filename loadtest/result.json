@@ -1,0 +1,103 @@
+[
+ {
+  "label": "lokal, 1 Replika (1 CPU, 1 GiB)",
+  "url": "http://localhost:8080",
+  "time": "2026-12-05T11:25:34",
+  "waves": [
+   {
+    "users": 1,
+    "ok": 1,
+    "failed": 0,
+    "median_s": 0.54,
+    "p95_s": 0.54,
+    "max_s": 0.54
+   },
+   {
+    "users": 5,
+    "ok": 5,
+    "failed": 0,
+    "median_s": 0.53,
+    "p95_s": 0.54,
+    "max_s": 0.54
+   },
+   {
+    "users": 10,
+    "ok": 10,
+    "failed": 0,
+    "median_s": 1.08,
+    "p95_s": 1.09,
+    "max_s": 1.09
+   },
+   {
+    "users": 20,
+    "ok": 20,
+    "failed": 0,
+    "median_s": 2.15,
+    "p95_s": 2.16,
+    "max_s": 2.16
+   }
+  ]
+ },
+ {
+  "label": "lokal, 1 Replika (1 CPU, 1 GiB), 40 Sitzungen",
+  "url": "http://localhost:8080",
+  "time": "2026-12-05T11:26:56",
+  "waves": [
+   {
+    "users": 40,
+    "ok": 40,
+    "failed": 0,
+    "median_s": 6.13,
+    "p95_s": 6.17,
+    "max_s": 6.17
+   }
+  ]
+ },
+ {
+  "label": "lokal, 3 Replikas (je 1 CPU, 1 GiB)",
+  "url": "http://localhost:8080",
+  "time": "2026-12-05T11:27:46",
+  "waves": [
+   {
+    "users": 1,
+    "ok": 1,
+    "failed": 0,
+    "median_s": 0.62,
+    "p95_s": 0.62,
+    "max_s": 0.62
+   },
+   {
+    "users": 5,
+    "ok": 5,
+    "failed": 0,
+    "median_s": 0.46,
+    "p95_s": 0.54,
+    "max_s": 0.54
+   },
+   {
+    "users": 10,
+    "ok": 10,
+    "failed": 0,
+    "median_s": 0.73,
+    "p95_s": 0.74,
+    "max_s": 0.74
+   },
+   {
+    "users": 20,
+    "ok": 20,
+    "failed": 0,
+    "median_s": 0.81,
+    "p95_s": 0.87,
+    "max_s": 0.87
+   },
+   {
+    "users": 40,
+    "ok": 40,
+    "failed": 0,
+    "median_s": 1.71,
+    "p95_s": 1.98,
+    "max_s": 1.99
+   }
+  ]
+ }
+]

@@ -40,8 +40,9 @@ def _(APP_DIR, cd):
     effort_breaks = cd.effort_breaks(quadrat_plattform)
     cell_species = cd.load_cell_species(_data_dir / "cell_species.parquet")
     new_species = cd.load_new_species(_data_dir / "inat_new_species.parquet")
+    inat_log = cd.load_optional_json(_data_dir / "inat_log.json")
     build_log = cd.load_build_log(_data_dir / "build_log.json")
-    return build_log, cell_species, effort_breaks, new_species, quadrat_plattform
+    return build_log, cell_species, effort_breaks, inat_log, new_species, quadrat_plattform
 
 
 @app.cell
@@ -176,7 +177,7 @@ def _(map_chart, set_cell):
 
 
 @app.cell
-def _(alt, cd, cell_species, effort_breaks, get_cell, mo, new_species, pd, platform,
+def _(alt, cd, cell_species, effort_breaks, get_cell, inat_log, mo, new_species, pd, platform,
       quadrat_plattform):
     _cell_id = get_cell()
     mo.stop(_cell_id is None, mo.callout(
@@ -311,7 +312,9 @@ def _(alt, cd, cell_species, effort_breaks, get_cell, mo, new_species, pd, platf
         _new = mo.vstack([
             mo.callout(mo.md(
                 "Live-Ebene aus der iNaturalist-API, **nicht** in Quote und Hypothesentests "
-                "enthalten. Eine Meldung ist kein Brutnachweis."), kind="neutral"),
+                "enthalten. Eine Meldung ist kein Brutnachweis."
+                + (f" Stand des Abrufs: {inat_log['started'][:10]}, jüngste Meldung "
+                   f"{inat_log['latest_observation']}." if inat_log else "")), kind="neutral"),
             mo.md(f"**Neu auf iNaturalist ({len(_new_rows)})**"),
             mo.ui.table(_new_rows[list(_new_columns)].rename(columns=_new_columns),
                         selection=None, page_size=10),

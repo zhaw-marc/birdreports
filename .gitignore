@@ -7,6 +7,10 @@ storage_test_out/*
 !storage_test_out/storage_test.json
 # Sensitivitaetslaeufe: Datenbanken und Tabellen sind reproduzierbar, die Testergebnisse bleiben.
 build_out_sens_*/
+# Freigegebene Daten-Snapshots der App (lokal, aus build_out reproduzierbar)
+snapshots/
 # marimo-Sitzungszustand und Office-Sperrdateien
 notebooks/__marimo__/
 ~$*
+# Bestand der iNaturalist-Live-Meldungen (gehashte Beobachter, aus der API reproduzierbar)
+ingest_out/inat_live.parquet

@@ -88,12 +88,13 @@ def _(mo):
     mo.md(r"""
     # Birdreports: Wie vollständig bilden Citizen-Science-Plattformen die Brutverbreitung ab?
 
-    **Data Engineering HS26, Projektarbeit Teil 1** · Marc Vogelmann, Muriele Stermcnik, Alen Rama
+    **Data Engineering HS26, Projektarbeit Teil 1 und 2** · Marc Vogelmann, Muriele Stermcnik, Alen Rama
 
-    Dieses Notebook bündelt die Ergebnisse von Teil 1. Es folgt dem Data-Engineering-Lebenszyklus
+    Dieses Notebook bündelt die Ergebnisse von Teil 1; Abschnitt 10 ergänzt Teil 2 (Serving mit
+    der App «Abdeckungs-Explorer» in `app/`). Es folgt dem Data-Engineering-Lebenszyklus
     nach Reis & Housley (2022) und liest die gespeicherten Ergebnisse der Pipeline. Die
-    Hypothesentests gehören nach der Aufgabenstellung zur Transformation Teil 1; die Phase
-    Serving im engeren Sinn (Option B, Machine Learning) folgt in Teil 2. Der Code der Pipeline
+    Hypothesentests gehören nach der Aufgabenstellung zur Transformation Teil 1; Serving folgt in
+    Teil 2 als Web-App (Option A, siehe Abschnitt 10). Der Code der Pipeline
     liegt in `src/`, ausgeführt wird sie mit `./run_all.sh` (siehe README).
 
     1. Konzeptionalisierung
@@ -105,6 +106,7 @@ def _(mo):
     7. Sensitivität
     8. Beantwortung der Forschungsfragen
     9. Limitationen und Ausblick auf Teil 2
+    10. Teil 2: Serving, Transformation Teil 2 und Betrieb
     """)
     return
 
@@ -756,7 +758,8 @@ def _(mo):
     - **Lizenz:** Observation.org und Teile von iNaturalist sind CC BY-NC, eine kommerzielle
       Weiterverwendung ist ausgeschlossen.
 
-    **Ausblick Teil 2.** Für Serving ist Option B (Machine Learning) vorgesehen. Die
+    **Ausblick Teil 2 (Stand Teil 1, überholt).** Für Serving war Option B (Machine Learning)
+    vorgesehen; Teil 2 setzt stattdessen Option A um (Begründung in Abschnitt 10). Die
     Untersuchungseinheit wechselt dafür vom Quadrat zum Art/Quadrat-Paar: Zielgrösse ist, ob eine
     Art mit Brutnachweis auf den Plattformen gemeldet wurde (ja/nein), Merkmale sind Landnutzung,
     Aufwand und Eigenschaften der Art. Damit ist es eine Klassifikation, für die zwei Modelle
@@ -774,6 +777,79 @@ def _(mo):
       https://www.bfs.admin.ch/bfs/de/home/statistiken/raum-umwelt/erhebungen/area.html
     - Reis, J. & Housley, M. (2022). *Fundamentals of Data Engineering*. O'Reilly Media.
     - Statistische Verfahren: siehe Quellenverzeichnis am Anfang von `notebooks/birdreports.py`.
+    """)
+    return
+
+
+@app.cell
+def _(mo):
+    mo.md(r"""
+    ## 10. Teil 2: Serving, Transformation Teil 2 und Betrieb
+
+    ### Anwendungsfall: Wer braucht welche Daten wofür?
+
+    Wer Verbreitungskarten erstellt oder Schutzentscheide vorbereitet, will Plattformdaten
+    nutzen, muss aber wissen, wo sie die Brutverbreitung abbilden und wo nicht. Die App
+    «Abdeckungs-Explorer» (`marimo run app/coverage_explorer.py`) zeigt das pro 5-km-Quadrat:
+    Abdeckungsquote je Plattform, Meldeaufwand, die bei diesem Aufwand erwartete Quote und die
+    fehlenden Brutvogelarten. Beispiel: Eine Fachperson wählt ein Quadrat und sieht, welche
+    Brutvogelarten eBird dort nicht kennt und ob das am fehlenden Aufwand liegt.
+
+    Damit beantworten wir die erste Frage aus dem Kolloquium: Die Karte «Abweichung von der
+    Erwartung» zeigt auch, wo sich gezielte Beobachtungen lohnen. Ein Quadrat mit wenig Aufwand
+    braucht mehr Meldungen; ein Quadrat deutlich unter der Erwartung braucht Suche nach den
+    fehlenden Arten.
+
+    **Wechsel von Option B zu A.** Teil 1 kündigte zwei Klassifikationsmodelle an
+    (Art/Quadrat-Paar gemeldet ja/nein). Für den Anwendungsfall ist eine Vorhersage pro Paar
+    weniger hilfreich als die beobachtete Lücke selbst. Die Fachperson braucht die Liste der
+    fehlenden Arten und eine Einordnung des Aufwands. Das binomiale Aufwandsmodell liefert diese
+    Einordnung und ist zugleich das in Teil 1 angekündigte Modell für Anteile.
+
+    ### Transformation Teil 2
+
+    - **Serving-Tabellen** (`src/build_serving_tables.py`): `cell_platform` (quadrat_plattform:
+      Quote, Aufwand, Landnutzung, erwartete Quote, standardisierter Rest) und `cell_species`
+      (quadrat_art: gemeldet ja/nein je Plattform). Beide werden gegen die Analysetabelle geprüft.
+    - **Binomiale Modelle** zu H1 bis H3 (`src/hypothesis_tests.py`): Die Richtung von H1 und der
+      bedingten H3 bleibt. Mit Aufwand ist der Siedlungsanteil binomial negativ
+      (−0,74 Log-Odds [−1,10; −0,39]), linear war er nicht von null verschieden. Die Umkehr der
+      H3-Interaktion ohne Aufwand verschwindet binomial (+0,79 [−0,07; 1,65]); sie hing an der
+      linearen Skala.
+    - **Drei weitere Sensitivitätsläufe**: mit 10-km-Nachweisen, Brutzeit Mai–Juni, Randquadrate
+      ab 2'000 ha. Nur die engere Brutzeit verändert eine Aussage: H2 wird schwach negativ
+      (rho = −0,08, p_holm = 0,0014). Details im README.
+
+    ### Referenzzeitraum (Frage 2 aus dem Kolloquium)
+
+    Wir bleiben bei Brutnachweisen ab 2020. Ältere Nachweise senken die Abdeckung von 39,9 auf
+    32,6 %, weil Arten, die nicht mehr brüten, als Lücke erscheinen. Die Aussagen zu H1 bis H3
+    ändern sich dabei nicht, wohl aber die markierten Quadrate der App (36 von 50 bleiben).
+    Der Zeitraum passt zu den Meldungen 2020–2024.
+
+    ### Aufwand und Datenschutz (Frage 3 aus dem Kolloquium)
+
+    Das Aufwandsmodell braucht pro Quadrat und Plattform nur zwei Zahlen: Meldungen und
+    verschiedene Beobachter. Einzelne (gehashte) Beobachterkennungen braucht es genau bis zur
+    Aggregation in `build_analysis_table.py`, wo `observers` gezählt wird. Ab der Analysetabelle
+    genügen aggregierte Zahlen. Die App und das Container-Image enthalten deshalb nur die
+    Serving-Tabellen; `platform_clean.parquet` mit den Hashes bleibt in der Pipeline. Auch die
+    iNaturalist-Ingestion hasht die Kennungen sofort.
+
+    ### Betrieb
+
+    | Risiko | Massnahme im Repository |
+    |---|---|
+    | API fällt aus oder drosselt | `src/ingest_inaturalist.py`: 1 Anfrage/s, Wiederholung mit wachsendem Abstand; Bestand wird erst nach Erfolg ersetzt |
+    | Job läuft doppelt oder bricht ab | Upsert über die Beobachtungs-ID; `src/publish_snapshot.py` schaltet `snapshots/current` erst nach Prüfungen und Tests atomar um |
+    | Meldungen gelöscht oder umbestimmt | Vollabgleich mit `--full` |
+    | Container stirbt | Healthcheck und Neustart (`docker-compose.yml`), Cloud Run mit bis zu 3 Instanzen und Session-Affinität |
+    | Daten veralten unbemerkt | Datenstand im Kopf der App, Protokoll `build_out/inat_log.json` |
+    | Fehlerhafter Code | GitHub Actions (`.github/workflows/ci.yml`): Pipeline, Tests, Image-Build und Startprobe bei jedem Push |
+
+    Die Analyse 2020–2024 bleibt eingefroren, damit die Hypothesentests reproduzierbar sind.
+    Live kommt nur iNaturalist als getrennte Ebene dazu. Deployment: `deploy/cloudrun.sh`
+    (Cloud Run, Region Zürich).
     """)
     return
 

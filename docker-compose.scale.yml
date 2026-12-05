@@ -1,0 +1,28 @@
+# Mehrere Replikas hinter einem Reverse Proxy mit Sticky Sessions (Lasttest, Skalierbarkeit).
+#   REPLICAS=3 docker compose -f docker-compose.scale.yml up --build -d   ->  http://localhost:8080
+#   python loadtest/loadtest.py http://localhost:8080 --label "3 Replikas"
+# Grenze: Alle Replikas laufen auf demselben Host und schuetzen nicht vor dessen Ausfall.
+services:
+  app:
+    build: .
+    image: birdreports-app:local
+    deploy:
+      replicas: ${REPLICAS:-3}
+      resources:
+        limits: { cpus: "1", memory: 1g }
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+  proxy:
+    image: nginx:1.29-alpine
+    volumes:
+      - ./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "8080:8080"
+    depends_on:
+      app:
+        condition: service_healthy

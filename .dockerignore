@@ -5,4 +5,6 @@
 !app/coverage_explorer.py
 !build_out/cell_platform.parquet
 !build_out/cell_species.parquet
+!build_out/inat_new_species.parquet
+!build_out/inat_log.json
 !build_out/build_log.json

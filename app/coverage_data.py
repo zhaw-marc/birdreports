@@ -52,6 +52,12 @@ def load_build_log(path):
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
+def load_optional_json(path):
+    """JSON-Protokoll laden oder None, wenn es (noch) fehlt."""
+    path = Path(path)
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+
 def load_cell_species(path):
     """Artentabelle laden oder None, solange die Pipeline sie nicht schreibt."""
     path = Path(path)

@@ -77,7 +77,11 @@ for run in "${RUNS[@]}"; do
   "$PYTHON" src/hypothesis_tests.py "$build_dir/analysis_cells.parquet" "$analysis_dir"
 done
 
-step "Tests der App"
-"$PYTHON" -m pytest -q app
+step "Tests der App und des Betriebs"
+"$PYTHON" -m pytest -q app tests
+
+# Erst nach bestandenen Pruefungen und Tests sieht die App den neuen Stand.
+step "Snapshot freigeben -> snapshots/current"
+"$PYTHON" src/publish_snapshot.py build_out snapshots
 
 step "Fertig. Notebook: marimo run notebooks/birdreports.py, App: marimo run app/coverage_explorer.py"

@@ -83,10 +83,43 @@ marimo run  notebooks/birdreports.py    # nur lesen
 Die marimo-App `app/coverage_explorer.py` zeigt pro 5-km-Quadrat, welcher Anteil der Brutvogelarten auf eBird, iNaturalist, Observation.org oder allen Plattformen gemeldet wurde, wahlweise auch den Meldeaufwand. Nach einem Klick auf ein Quadrat folgen Kennzahlen, Plattformvergleich, Landnutzung, die Einordnung gegenüber allen Quadraten sowie die gemeldeten und fehlenden Arten. Die App liest nur `analysis_cells.parquet`, `cell_species.parquet` und `build_log.json` aus `build_out/` (oder aus `BIRDREPORTS_DATA`).
 
 ```
-python src/build_serving_tables.py      # cell_species.parquet aus den bereinigten Tabellen
-pytest app                              # Werte der App gegen die Analysetabelle
+python src/build_serving_tables.py      # cell_platform und cell_species aus den bereinigten Tabellen
+pytest app tests                        # Werte der App gegen die Analysetabelle, Betrieb
 marimo run app/coverage_explorer.py     # App starten
 docker compose up --build               # als Container, http://localhost:8080
+```
+
+## Betrieb (Teil 2)
+
+| Baustein | Datei | Aufgabe |
+|---|---|---|
+| Live-Ingestion | `src/ingest_inaturalist.py` | iNaturalist-API (Schweiz, Vögel, Forschungsqualität, April–Juli seit 2025); inkrementell über `updated_since` mit Upsert über die Beobachtungs-ID, `--full` als Vollabgleich; 1 Anfrage/s, Retry bei 429/5xx; schreibt `build_out/inat_new_species.parquet` und `inat_log.json` |
+| Snapshot | `src/publish_snapshot.py` | kopiert die Serving-Tabellen nach `snapshots/<Zeit>/` mit Prüfsummen und schaltet `snapshots/current` atomar um, erst nach bestandenen Prüfungen und Tests (letzter Schritt in `run_all.sh`) |
+| CI | `.github/workflows/ci.yml` | bei jedem Push: `run_all.sh --analysis-only` auf frischem Klon, Vergleich der Serving-Tabellen, Image-Build und Startprobe |
+| Container | `Dockerfile`, `docker-compose.yml` | nur App und Serving-Tabellen im Image (keine Beobachter-Hashes); Healthcheck und Neustart |
+| Skalierung | `docker-compose.scale.yml`, `deploy/nginx.conf`, `loadtest/loadtest.py` | mehrere Replikas hinter nginx mit Sticky Sessions; Lasttest |
+| Deployment | `deploy/cloudrun.sh` | Cloud Run in europe-west6, 1 vCPU / 1 GiB, 0 bis 3 Instanzen, Session-Affinität |
+
+Die Live-Ebene ist von der Analyse getrennt: Sie ändert weder `analysis_cells` noch die Hypothesentests. Der Abruf läuft per Timer (z. B. cron oder Cloud Scheduler) und danach `./run_all.sh --analysis-only`, das die App nur nach bestandenen Tests auf den neuen Stand umschaltet.
+
+### Lasttest (Skalierbarkeit)
+
+`loadtest/loadtest.py` öffnet N Sitzungen gleichzeitig wie ein Browser (Websocket, eigener Kernel je Sitzung) und misst die Zeit, bis die App fertig gerechnet hat. Lokal mit `docker-compose.scale.yml` (nginx mit Sticky Sessions über die marimo-Sitzungs-ID, je Replika 1 CPU und 1 GiB); Rohdaten in `loadtest/result.json`.
+
+| gleichzeitige Sitzungen | 1 Replika, Median (max) | 3 Replikas, Median (max) |
+|---|---|---|
+| 1 | 0,54 s (0,54) | 0,62 s (0,62) |
+| 5 | 0,53 s (0,54) | 0,46 s (0,54) |
+| 10 | 1,08 s (1,09) | 0,73 s (0,74) |
+| 20 | 2,15 s (2,16) | 0,81 s (0,87) |
+| 40 | 6,13 s (6,17) | 1,71 s (1,99) |
+
+Keine Sitzung schlug fehl. Mit einer Replika wächst die Zeit etwa linear mit der Zahl der Sitzungen, weil sich alle Kernel eine CPU teilen; drei Replikas verkürzen sie bei 40 Sitzungen um den Faktor 3,6. Der Speicher einer Replika lag nach 40 Sitzungen am Limit von 1 GiB, ohne Abbruch; mehr gleichzeitige Sitzungen pro Replika wären das erste Risiko. Grenze des Tests: Er misst nur den Aufbau einer Sitzung, nicht Klicks, und alle Replikas laufen auf einem Rechner.
+
+```
+python src/ingest_inaturalist.py         # inkrementell (beim ersten Mal voll)
+python src/ingest_inaturalist.py --full  # Vollabgleich
+./deploy/cloudrun.sh                     # Deployment auf Cloud Run
 ```
 
 ## Struktur
@@ -101,12 +134,21 @@ birdreports/
 │   └── presentation/            # Präsentation Kolloquium 1
 ├── notebooks/
 │   └── birdreports.py           # marimo-Notebook: Konzeption, Lebenszyklus, Ergebnisse, Antworten
+├── app/                         # Teil 2: App «Abdeckungs-Explorer» mit Tests
+│   ├── coverage_explorer.py     # marimo-App
+│   └── coverage_data.py         # Datenschicht der App
+├── tests/                       # Tests von Ingestion und Snapshot
+├── deploy/cloudrun.sh           # Deployment auf Google Cloud Run
+├── .github/workflows/ci.yml     # CI: Pipeline, Tests, Image
+├── Dockerfile, docker-compose.yml
 ├── src/
 │   ├── download_data.py         # Bezug der drei Rohquellen mit Protokoll
 │   ├── storage_test.py          # Storage-Evaluation DuckDB gegen SQLite
 │   ├── profile_data.py          # initiale Analyse der Datengrundlage (misst nur)
 │   ├── build_analysis_table.py  # Bereinigung und Analysetabelle pro Quadrat
-│   ├── build_serving_tables.py  # Artentabelle der App (cell_species.parquet)
+│   ├── build_serving_tables.py  # Serving-Tabellen der App (cell_platform, cell_species)
+│   ├── ingest_inaturalist.py    # Live-Ebene aus der iNaturalist-API (Teil 2)
+│   ├── publish_snapshot.py      # Freigabe der Serving-Tabellen als Snapshot
 │   ├── check_outputs.py         # Datenprüfungen nach dem Muster der dbt-Tests
 │   └── hypothesis_tests.py      # Hypothesentests H1 bis H3 inkl. Robustheit von H3
 ├── mappings/

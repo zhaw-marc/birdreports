@@ -1,0 +1,44 @@
+# CI: Bei jedem Push und Pull Request laufen Pruefungen, Hypothesentests und Tests der App auf
+# den versionierten Tabellen (ohne Rohdaten), danach wird das Container-Image gebaut.
+# Ein fehlerhafter Stand erreicht so weder die Serving-Tabellen noch das Image.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+      - run: pip install -r requirements.txt
+      # Serving-Tabellen, Datenpruefungen, Hypothesentests und pytest app (siehe run_all.sh).
+      # Die Sensitivitaetslaeufe brauchen Rohdaten und werden uebersprungen.
+      - run: ./run_all.sh --analysis-only
+        env:
+          PYTHON: python
+      # Reproduzierbarkeit: Die Serving-Tabellen muessen sich aus dem Repository identisch
+      # neu erzeugen lassen (Zeilenzahlen, Dispersion, markierte Quadrate).
+      - name: Serving-Tabellen unveraendert
+        run: git diff --exit-code -- build_out/serving_log.json
+
+  image:
+    needs: pipeline
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t birdreports-app:ci .
+      - name: Container startet und antwortet
+        run: |
+          docker run -d --name app -p 8080:8080 birdreports-app:ci
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:8080/health && exit 0
+            sleep 1
+          done
+          docker logs app
+          exit 1
