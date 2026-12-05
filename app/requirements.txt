@@ -1,0 +1,6 @@
+# Laufzeit-Abhaengigkeiten der App (Docker-Image). Versionen wie in requirements.txt.
+altair==6.3.0
+marimo==0.25.2
+numpy==2.5.4
+pandas==3.0.6
+pyarrow==26.0.0

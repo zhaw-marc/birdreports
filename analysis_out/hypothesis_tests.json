@@ -583,6 +583,305 @@
    ]
   ]
  },
+ "Teil 2, binomial 1: Landnutzung ohne Kontrolle (HC0)": {
+  "columns": [
+   "coefficient",
+   "std_error",
+   "ci_low",
+   "ci_high",
+   "odds_ratio_10pp",
+   "p"
+  ],
+  "index": [
+   "Intercept",
+   "share_settlement",
+   "share_wooded",
+   "share_unproductive"
+  ],
+  "data": [
+   [
+    -1.0919,
+    0.1226,
+    -1.3321,
+    -0.8517,
+    0.897,
+    5.119222178e-19
+   ],
+   [
+    4.9123,
+    0.3722,
+    4.1827,
+    5.6419,
+    1.634,
+    9.169617921e-40
+   ],
+   [
+    0.63,
+    0.2054,
+    0.2274,
+    1.0326,
+    1.065,
+    0.0021628146
+   ],
+   [
+    1.2366,
+    0.1766,
+    0.8904,
+    1.5827,
+    1.132,
+    0.0
+   ]
+  ]
+ },
+ "Teil 2, binomial 2: Landnutzung mit Beobachtungsaufwand (HC0)": {
+  "columns": [
+   "coefficient",
+   "std_error",
+   "ci_low",
+   "ci_high",
+   "odds_ratio_10pp",
+   "p"
+  ],
+  "index": [
+   "Intercept",
+   "share_settlement",
+   "share_wooded",
+   "share_unproductive",
+   "log_records",
+   "log_observers"
+  ],
+  "data": [
+   [
+    -3.616,
+    0.0623,
+    -3.738,
+    -3.494,
+    0.697,
+    0.0
+   ],
+   [
+    -0.7441,
+    0.1791,
+    -1.0951,
+    -0.3931,
+    0.928,
+    3.25257e-05
+   ],
+   [
+    0.2221,
+    0.0848,
+    0.0559,
+    0.3884,
+    1.022,
+    0.0088353273
+   ],
+   [
+    0.4816,
+    0.0868,
+    0.3115,
+    0.6518,
+    1.049,
+    2.89e-08
+   ],
+   [
+    0.8565,
+    0.0183,
+    0.8207,
+    0.8923,
+    1.089,
+    0.0
+   ],
+   [
+    -0.1913,
+    0.0295,
+    -0.2491,
+    -0.1335,
+    0.981,
+    1e-10
+   ]
+  ]
+ },
+ "Teil 2, binomial 3: H3, Plattform x Landnutzung und Aufwand (geclustert nach Quadrat)": {
+  "columns": [
+   "coefficient",
+   "std_error",
+   "ci_low",
+   "ci_high",
+   "odds_ratio_10pp",
+   "p"
+  ],
+  "index": [
+   "Intercept",
+   "platform[T.inaturalist]",
+   "share_settlement",
+   "platform[T.inaturalist]:share_settlement",
+   "share_wooded",
+   "platform[T.inaturalist]:share_wooded",
+   "share_unproductive",
+   "platform[T.inaturalist]:share_unproductive",
+   "log_records_platform",
+   "platform[T.inaturalist]:log_records_platform",
+   "log_observers_platform",
+   "platform[T.inaturalist]:log_observers_platform"
+  ],
+  "data": [
+   [
+    -3.6103,
+    0.0633,
+    -3.7344,
+    -3.4862,
+    0.697,
+    0.0
+   ],
+   [
+    -1.2404,
+    0.1125,
+    -1.4609,
+    -1.0199,
+    0.883,
+    2.856420579e-28
+   ],
+   [
+    -1.0227,
+    0.1853,
+    -1.386,
+    -0.6595,
+    0.903,
+    3.43e-08
+   ],
+   [
+    1.1344,
+    0.2804,
+    0.5849,
+    1.6839,
+    1.12,
+    5.20296e-05
+   ],
+   [
+    0.1404,
+    0.0881,
+    -0.0323,
+    0.3131,
+    1.014,
+    0.1111052405
+   ],
+   [
+    0.324,
+    0.1669,
+    -0.0032,
+    0.6512,
+    1.033,
+    0.0522498054
+   ],
+   [
+    0.3795,
+    0.0898,
+    0.2035,
+    0.5554,
+    1.039,
+    2.37364e-05
+   ],
+   [
+    0.0809,
+    0.1833,
+    -0.2784,
+    0.4402,
+    1.008,
+    0.6591445368
+   ],
+   [
+    0.8528,
+    0.0189,
+    0.8158,
+    0.8898,
+    1.089,
+    0.0
+   ],
+   [
+    0.0105,
+    0.0597,
+    -0.1066,
+    0.1276,
+    1.001,
+    0.8608668172
+   ],
+   [
+    -0.1607,
+    0.0336,
+    -0.2265,
+    -0.095,
+    0.984,
+    1.6605e-06
+   ],
+   [
+    0.1752,
+    0.0835,
+    0.0115,
+    0.3388,
+    1.018,
+    0.0359282487
+   ]
+  ]
+ },
+ "Teil 2: Kernterme der binomialen Modelle (Log-Odds)": {
+  "columns": [
+   "coefficient",
+   "ci_low",
+   "ci_high",
+   "p"
+  ],
+  "index": [
+   "H1 Siedlung ohne Aufwand (binomial 1)",
+   "H1 Siedlung mit Aufwand (binomial 2)",
+   "H2 unproduktiv ohne Aufwand (binomial 1)",
+   "H2 unproduktiv mit Aufwand (binomial 2)",
+   "H3 Interaktion mit Aufwand (binomial 3)",
+   "H3 Interaktion ohne Aufwand"
+  ],
+  "data": [
+   [
+    4.9123,
+    4.1827,
+    5.6419,
+    9.169617921e-40
+   ],
+   [
+    -0.7441,
+    -1.0951,
+    -0.3931,
+    3.25257e-05
+   ],
+   [
+    1.2366,
+    0.8904,
+    1.5827,
+    0.0
+   ],
+   [
+    0.4816,
+    0.3115,
+    0.6518,
+    2.89e-08
+   ],
+   [
+    1.1344,
+    0.5849,
+    1.6839,
+    5.20296e-05
+   ],
+   [
+    0.7907,
+    -0.0721,
+    1.6535,
+    0.0724827241
+   ]
+  ]
+ },
+ "Teil 2: Dispersion der binomialen Modelle (Pearson-Chi2 / Freiheitsgrade)": {
+  "binomial 1": 15.96,
+  "binomial 2": 2.4,
+  "binomial 3": 1.7
+ },
  "Holm-Korrektur ueber die drei primaeren Tests": {
   "columns": [
    "p_raw",
@@ -644,7 +943,8 @@
     "observation_org": -0.0262
    }
   },
-  "Modellgrenze": "Die Abdeckungsquote ist ein Anteil, bei iNaturalist und Observation.org nahe 0. Die lineare Regression ist dafuer nur eine Naeherung; primaer tragen die rangbasierten Spearman-Tests. Ein binomiales Modell ist fuer Teil 2 vorgesehen.",
+  "Modellgrenze": "Die Abdeckungsquote ist ein Anteil, bei iNaturalist und Observation.org nahe 0. Die lineare Regression ist dafuer nur eine Naeherung; primaer tragen die rangbasierten Spearman-Tests.",
+  "Binomiale Modelle (Teil 2)": "Log-Odds: H1 Siedlung ohne Aufwand (binomial 1) +4.912 [4.183, 5.642]; H1 Siedlung mit Aufwand (binomial 2) -0.744 [-1.095, -0.393]; H2 unproduktiv ohne Aufwand (binomial 1) +1.237 [0.890, 1.583]; H2 unproduktiv mit Aufwand (binomial 2) +0.482 [0.311, 0.652]; H3 Interaktion mit Aufwand (binomial 3) +1.134 [0.585, 1.684]; H3 Interaktion ohne Aufwand +0.791 [-0.072, 1.653]. Gleiche Richtung wie linear: H1 ohne Aufwand ja, H1 mit Aufwand ja, H3 mit Aufwand ja, H3 ohne Aufwand nein.",
   "Limitation": "Moran's I der Residuen von Modell 2: 0.113 (p = 0.001). Benachbarte Quadrate sind nicht unabhaengig; die p-Werte sind entsprechend vorsichtig zu lesen."
  }
 }

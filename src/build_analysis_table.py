@@ -26,6 +26,9 @@ Aufruf:
 Sensitivitaetslaeufe (eigene Ausgabeordner, Hauptanalyse bleibt unberuehrt):
   --min-breeding-year 0       alle Brutnachweise statt nur ab 2020
   --max-uncertainty 5000      lockerere Schwelle fuer iNaturalist
+  --include-10km              10-km-Nachweise der Referenz zaehlen mit (Teil 2)
+  --breeding-months 5 6       engere Brutzeit Mai-Juni statt April-Juli (Teil 2)
+  --min-hectares 2000         strengere Schwelle fuer Randquadrate statt 1000 ha (Teil 2)
 
 Quellen:
   Raster und Koordinatensystem LV95 (EPSG:2056), Transformation ueber pyproj.
@@ -57,6 +60,12 @@ parser.add_argument("--min-breeding-year", type=int, default=2020,
                     help="Referenz: aeltere letzte Brutjahre zaehlen nicht (0 = alle)")
 parser.add_argument("--max-uncertainty", type=float, default=2500,
                     help="iNaturalist: Meldungen mit groesserer Ungenauigkeit (m) entfallen")
+parser.add_argument("--include-10km", action="store_true",
+                    help="Referenz: 10-km-Nachweise zaehlen in der Hauptanalyse mit")
+parser.add_argument("--breeding-months", type=int, nargs=2, default=(4, 7),
+                    metavar=("VON", "BIS"), help="Brutzeit in Monaten (Standard 4 7)")
+parser.add_argument("--min-hectares", type=int, default=1000,
+                    help="Quadrate mit weniger Hektaren gelten als Randquadrate")
 args = parser.parse_args()
 LANDUSE_CSV, PLATFORM_CSV = args.landuse_csv, args.platform_csv
 REFERENCE_TXT, MAPPING_CSV = args.reference_txt, args.mapping_csv
@@ -74,9 +83,10 @@ TO_LV95 = Transformer.from_crs("EPSG:4326", "EPSG:2056", always_xy=True)
 BBOX = (2485000, 2834000, 1075000, 1296000)   # grobe Ausdehnung der Schweiz in LV95
 GRID_SIZE = 5000                               # Kantenlaenge der Quadrate in Metern
 UNCERTAINTY_10KM = 7070                        # halbe Diagonale eines 10-km-Quadrats
-MIN_HECTARES = 1000                            # Schwelle fuer Randquadrate
+MIN_HECTARES = args.min_hectares               # Schwelle fuer Randquadrate (Standard 1000)
 YEARS = (2020, 2024)
-BREEDING_MONTHS = (4, 7)
+BREEDING_MONTHS = tuple(args.breeding_months)  # Hauptanalyse: April bis Juli
+INCLUDE_10KM = args.include_10km               # Hauptanalyse: 10-km-Nachweise ausgeschlossen
 # Der Salt verhindert das blosse Nachschlagen eines Namens im Hash, nicht mehr.
 # Er steht im Repository, weil die Hashes sonst zwischen Laeufen nicht vergleichbar waeren.
 SALT = b"birdreports-hs26"
@@ -88,7 +98,8 @@ log = {"started": time.strftime("%Y-%m-%d %H:%M:%S"),
                       "breeding_months": list(BREEDING_MONTHS), "min_hectares": MIN_HECTARES,
                       "excluded_uncertainty_m": UNCERTAINTY_10KM,
                       "min_breeding_year": MIN_BREEDING_YEAR,
-                      "max_uncertainty_inaturalist_m": MAX_UNCERTAINTY}}
+                      "max_uncertainty_inaturalist_m": MAX_UNCERTAINTY,
+                      "include_10km": INCLUDE_10KM}}
 con = duckdb.connect()
 
 
@@ -199,7 +210,8 @@ landuse.to_parquet(OUT_DIR / "landuse_cells.parquet", index=False)
 # ---------------- Analysetabelle: eine Zeile pro Quadrat ----------------
 recent = reference.last_breeding_year >= MIN_BREEDING_YEAR
 note("reference_pairs_before_min_year", int((~recent).sum()))
-main_reference = reference[(~reference.ten_km) & recent]   # Referenzpaare der Hauptanalyse
+# Referenzpaare der Hauptanalyse
+main_reference = reference[recent] if INCLUDE_10KM else reference[(~reference.ten_km) & recent]
 pairs = main_reference[["species", "cell_id"]].drop_duplicates()
 records = platform[["species", "cell_id", "platform"]].drop_duplicates()
 

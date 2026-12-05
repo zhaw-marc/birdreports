@@ -11,7 +11,6 @@ Start:   marimo run  app/coverage_explorer.py      (nur lesen, wie im Betrieb)
 Datenordner: Umgebungsvariable BIRDREPORTS_DATA, sonst build_out/. Benoetigt altair
 (siehe requirements.txt).
 
-Stand Gerüst, offene Punkte sind mit TODO markiert.
 """
 import marimo
 
@@ -37,12 +36,12 @@ def _():
 @app.cell
 def _(APP_DIR, cd):
     _data_dir = cd.resolve_data_dir(APP_DIR.parent)
-    _cells = cd.load_cells(_data_dir / "analysis_cells.parquet")
-    quadrat_plattform = cd.to_quadrat_plattform(_cells)
+    quadrat_plattform = cd.load_cell_platform(_data_dir / "cell_platform.parquet")
     effort_breaks = cd.effort_breaks(quadrat_plattform)
     cell_species = cd.load_cell_species(_data_dir / "cell_species.parquet")
+    new_species = cd.load_new_species(_data_dir / "inat_new_species.parquet")
     build_log = cd.load_build_log(_data_dir / "build_log.json")
-    return build_log, cell_species, effort_breaks, quadrat_plattform
+    return build_log, cell_species, effort_breaks, new_species, quadrat_plattform
 
 
 @app.cell
@@ -57,15 +56,18 @@ def _(cd, mo, quadrat_plattform, set_cell):
     platform = mo.ui.dropdown(
         options={label: key for key, label in cd.PLATFORMS.items()},
         value=cd.PLATFORMS["any"], label="Plattform: ")
+    view = mo.ui.radio(options={"Abdeckungsquote": "coverage", "Meldeaufwand": "records",
+                                "Abweichung von der Erwartung": "residual"},
+                       value="Abdeckungsquote", inline=True, label="Karte: ")
     _unique = quadrat_plattform.drop_duplicates("cell_id").sort_values("cell_id")
     quadrat_search = mo.ui.dropdown(
         options={cd.cell_label(r.e_min, r.n_min): int(r.cell_id) for r in _unique.itertuples()},
         label="Quadrat suchen (LV95, Südwest-Ecke): ", searchable=True, on_change=set_cell)
-    return platform, quadrat_search
+    return platform, quadrat_search, view
 
 
 @app.cell
-def _(cd, mo, platform, quadrat_plattform, quadrat_search):
+def _(build_log, cd, mo, platform, quadrat_plattform, quadrat_search, view):
     _n_cells = cd.fmt_int(quadrat_plattform.cell_id.nunique())
     mo.vstack([
         mo.md(f"""
@@ -89,20 +91,29 @@ def _(cd, mo, platform, quadrat_plattform, quadrat_search):
         Aufwand je Quadrat aus.
 
         **Vorgehen**
-        1. Plattform wählen.
+        1. Plattform wählen; die Karte zeigt wahlweise die Abdeckungsquote, den
+           Meldeaufwand (Anzahl Meldungen, logarithmische Skala) oder die Abweichung von der
+           Quote, die bei diesem Aufwand zu erwarten wäre (rot: weniger Arten als erwartet).
         2. Quadrat auf der Karte anklicken oder über die Koordinaten suchen (LV95, Südwest-Ecke).
         3. Unter der Karte erscheinen Kennzahlen, Plattformvergleich, Landnutzung sowie die
            gemeldeten und fehlenden Brutvogelarten.
 
+        <small>Datenstand: Bereinigung vom {build_log["started"][:10]}, Meldungen
+        {build_log["parameters"]["years"][0]}–{build_log["parameters"]["years"][1]}
+        (eingefroren). Details unten unter «Hinweise».</small>
         """),
-        mo.hstack([platform, quadrat_search], justify="start", gap=2),
+        mo.hstack([platform, view, quadrat_search], justify="start", gap=2),
     ])
     return
 
 
 @app.cell
-def _(alt, cd, mo, platform, quadrat_plattform):
+def _(alt, cd, get_cell, mo, platform, quadrat_plattform, view):
+    _selected = get_cell()
     _data = quadrat_plattform[quadrat_plattform.platform == platform.value].copy()
+    # Gewähltes Quadrat zuletzt zeichnen, damit sein Rahmen nicht verdeckt wird
+    _data["selected"] = _data.cell_id == _selected
+    _data = _data.sort_values("selected", kind="stable")
     _data["label"] = [cd.cell_label(e, n) for e, n in zip(_data.e_min, _data.n_min)]
     _data["e_max"] = _data.e_min + cd.GRID_SIZE
     _data["n_max"] = _data.n_min + cd.GRID_SIZE
@@ -111,20 +122,36 @@ def _(alt, cd, mo, platform, quadrat_plattform):
     _height = round(_width * (_data.n_max.max() - _data.n_min.min())
                     / (_data.e_max.max() - _data.e_min.min()))
     _pick = alt.selection_point(fields=["cell_id"], name="quadrat")
+    if view.value == "coverage":
+        _color = alt.Color("coverage:Q", scale=alt.Scale(scheme="viridis", domain=[0, 1]),
+                           legend=alt.Legend(title="Abdeckungsquote", format="%"))
+    elif view.value == "records":
+        # symlog statt log, weil Quadrate ohne Meldungen (0) vorkommen
+        _color = alt.Color("records:Q", scale=alt.Scale(type="symlog", scheme="viridis"),
+                           legend=alt.Legend(title="Meldungen"))
+    else:
+        # standardisierter Rest aus dem Aufwandsmodell (src/build_serving_tables.py)
+        _color = alt.Color("residual:Q",
+                           scale=alt.Scale(scheme="redblue", domain=[-4, 4], clamp=True),
+                           legend=alt.Legend(title="Abweichung (σ)"))
+    _highlight = alt.when(alt.datum.selected)
     _chart = (
         alt.Chart(_data[["cell_id", "label", "e_min", "e_max", "n_min", "n_max", "coverage",
-                         "reference_species", "records", "effort_class"]])
-        .mark_rect(stroke="white", strokeWidth=0.2)
+                         "expected_coverage", "residual", "reference_species", "records",
+                         "effort_class", "selected"]])
+        .mark_rect()
         .encode(
             x=alt.X("e_min:Q", scale=alt.Scale(zero=False), axis=None),
             x2="e_max",
             y=alt.Y("n_min:Q", scale=alt.Scale(zero=False), axis=None),
             y2="n_max",
-            color=alt.Color("coverage:Q", scale=alt.Scale(scheme="viridis", domain=[0, 1]),
-                            legend=alt.Legend(title="Abdeckungsquote", format="%")),
-            opacity=alt.condition(_pick, alt.value(1.0), alt.value(0.7)),
+            color=_color,
+            stroke=_highlight.then(alt.value("#e4002b")).otherwise(alt.value("white")),
+            strokeWidth=_highlight.then(alt.value(2.5)).otherwise(alt.value(0.2)),
             tooltip=[alt.Tooltip("label:N", title="Quadrat (LV95)"),
                      alt.Tooltip("coverage:Q", title="Abdeckungsquote", format=".0%"),
+                     alt.Tooltip("expected_coverage:Q", title="Erwartet bei diesem Aufwand",
+                                 format=".0%"),
                      alt.Tooltip("reference_species:Q", title="Brutvogelarten"),
                      alt.Tooltip("records:Q", title="Meldungen"),
                      alt.Tooltip("effort_class:N", title="Aufwand")],
@@ -140,8 +167,8 @@ def _(alt, cd, mo, platform, quadrat_plattform):
 @app.cell
 def _(map_chart, set_cell):
     # Klick auf ein Quadrat übernimmt es in den gemeinsamen Zustand.
-    # TODO: ungetestet. Liefert map_chart.value je nach marimo-Version bei leerer Auswahl alle
-    # Zeilen, deshalb zaehlt nur eine Auswahl mit genau einem Quadrat.
+    # marimo 0.25 liefert bei leerer Auswahl eine leere Tabelle. Sicherheitshalber zählt nur
+    # eine Auswahl mit genau einem Quadrat (geprüft in app/test_app.py).
     _picked = map_chart.value
     if len(_picked) == 1:
         set_cell(int(_picked.cell_id.iloc[0]))
@@ -149,7 +176,8 @@ def _(map_chart, set_cell):
 
 
 @app.cell
-def _(alt, cd, cell_species, effort_breaks, get_cell, mo, pd, platform, quadrat_plattform):
+def _(alt, cd, cell_species, effort_breaks, get_cell, mo, new_species, pd, platform,
+      quadrat_plattform):
     _cell_id = get_cell()
     mo.stop(_cell_id is None, mo.callout(
         mo.md("Noch kein Quadrat gewählt. Quadrat auf der Karte anklicken oder über die Suche wählen."),
@@ -170,27 +198,37 @@ def _(alt, cd, cell_species, effort_breaks, get_cell, mo, pd, platform, quadrat_
                 bordered=True),
     ], justify="start", gap=1)
 
-    # TODO: VerlÄsslichkeit begrÜnden. Heute nur der Aufwand in Terzilen je Plattform; die Schwellen sind Platzhalter. SpÄter: erwartete gegen beobachtete Quote bei gegebenem Aufwand (binomiales Modell aus Transformation Teil 2).
+    # Verlässlichkeit: Aufwand und Vergleich mit der Quote, die bei diesem Aufwand zu erwarten ist
+    # (binomiales Aufwandsmodell je Plattform, src/build_serving_tables.py)
+    _expected = (f"Bei diesem Aufwand wäre eine Quote von rund {_row.expected_coverage:.0%} "
+                 f"zu erwarten, gemeldet sind {_row.coverage:.0%}.")
     if _row.effort_class == "keine Meldungen":
         _reliability = mo.callout(mo.md(
             f"**Keine Meldungen.** Von {_name} liegen in diesem Quadrat keine Daten vor. Die Quote "
             f"von 0 % heisst nur, dass niemand gemeldet hat."), kind="warn")
+    elif _row.below_expectation:
+        _reliability = mo.callout(mo.md(
+            f"**Deutlich weniger Arten als erwartet.** {_expected} Das Quadrat liegt "
+            f"{abs(_row.residual):.1f} Standardabweichungen unter dem Aufwandsmodell. Hier fehlen "
+            f"auf {_name} Arten, obwohl gemeldet wird; den Plattformdaten ist in diesem Quadrat "
+            f"besonders wenig zu trauen."), kind="danger")
     elif _row.effort_class == "gering":
         _reliability = mo.callout(mo.md(
             f"**Wenig beobachtet.** {_name} hat hier {cd.fmt_int(_row.records)} Meldungen (Klasse "
-            f"«gering»: bis {_low:.0f}). Eine tiefe Quote zeigt in diesem Quadrat eher fehlenden "
-            f"Aufwand als eine schwache Plattform."), kind="warn")
+            f"«gering»: bis {_low:.0f}). {_expected} Eine tiefe Quote zeigt in diesem Quadrat "
+            f"eher fehlenden Aufwand als eine schwache Plattform."), kind="warn")
     else:
         _range = (f"mehr als {_low:.0f} bis {_high:.0f} Meldungen" if _row.effort_class == "mittel"
                   else f"mehr als {_high:.0f} Meldungen")
         _reliability = mo.callout(mo.md(
-            f"**Aufwand {_row.effort_class}** ({_range}). Die Quote ist hier besser einzuordnen; "
-            f"sie sagt aber nichts über die tatsächliche Verbreitung."), kind="neutral")
+            f"**Aufwand {_row.effort_class}** ({_range}). {_expected} Die Quote sagt aber nichts "
+            f"über die tatsächliche Verbreitung."), kind="neutral")
 
     _compare = _rows.loc[list(cd.PLATFORMS)].reset_index()
     _compare = pd.DataFrame({
         "Plattform": _compare.platform.map(cd.PLATFORMS),
         "Quote": (_compare.coverage * 100).round(0).astype(int).astype(str) + " %",
+        "Erwartet": (_compare.expected_coverage * 100).round(0).astype(int).astype(str) + " %",
         "Treffer": _compare.hits,
         "Meldungen": _compare.records,
         "Beobachter": _compare.observers,
@@ -207,10 +245,33 @@ def _(alt, cd, cell_species, effort_breaks, get_cell, mo, pd, platform, quadrat_
                 y=alt.Y("Klasse:N", sort=None, title=None))
         .properties(width=360, height=120))
 
+    # Einordnung: Wo liegt das Quadrat unter allen Quadraten (Aufwand gegen Quote)?
+    _all = quadrat_plattform[quadrat_plattform.platform == platform.value][
+        ["cell_id", "records", "coverage"]].copy()
+    _all["Quadrat"] = _all.cell_id == _cell_id
+    _all["records_plot"] = _all.records + 1   # +1, damit Quadrate ohne Meldungen auf der Achse liegen
+    _base = alt.Chart(_all).encode(
+        x=alt.X("records_plot:Q", scale=alt.Scale(type="log"),
+                title="Meldungen + 1 (logarithmisch)"),
+        y=alt.Y("coverage:Q", axis=alt.Axis(format="%"), scale=alt.Scale(domain=[0, 1]),
+                title=f"Abdeckungsquote {_name}"))
+    _context_chart = (
+        _base.transform_filter("!datum.Quadrat").mark_circle(size=12, opacity=0.35, color="#888")
+        + _base.transform_filter("datum.Quadrat").mark_point(
+            size=160, filled=True, color="#e4002b", stroke="black", strokeWidth=1)
+    ).properties(width=360, height=220)
+
     _overview = mo.vstack([
         _stats, _reliability,
         mo.md("**Plattformen im Vergleich**"), mo.ui.table(_compare, selection=None),
-        mo.md("**Landnutzung (Arealstatistik, 4 Klassen)**"), _land_chart,
+        mo.hstack([
+            mo.vstack([mo.md("**Landnutzung (Arealstatistik, 4 Klassen)**"), _land_chart]),
+            mo.vstack([mo.md(f"**Einordnung: Aufwand und Quote aller Quadrate ({_name})**"),
+                       _context_chart,
+                       mo.md("<small>Rot: dieses Quadrat. Liegt es weit unter Quadraten mit "
+                             "ähnlich vielen Meldungen, fehlen hier auffallend viele Arten."
+                             "</small>")]),
+        ], justify="start", align="start", gap=2),
     ])
 
     # --- Arten: gemeldete und fehlende Brutvogelarten
@@ -221,21 +282,40 @@ def _(alt, cd, cell_species, effort_breaks, get_cell, mo, pd, platform, quadrat_
     else:
         _reported, _missing = cd.species_lists(cell_species, _cell_id, platform.value)
         _columns = {"species": "Art", "last_breeding_year": "Letztes Brutjahr"}
-        _species = mo.hstack([
-            mo.vstack([mo.md(f"**Fehlen auf {_name} ({len(_missing)})**"),
-                       mo.ui.table(_missing[list(_columns)].rename(columns=_columns),
-                                   selection=None, page_size=10)]),
-            mo.vstack([mo.md(f"**Gemeldet auf {_name} ({len(_reported)})**"),
-                       mo.ui.table(_reported[list(_columns)].rename(columns=_columns),
-                                   selection=None, page_size=10)]),
-        ], justify="start", align="start", gap=2)
+        _reported_columns = {**_columns, f"records_{platform.value}": "Meldungen"}
+        _species = mo.vstack([
+            mo.md(f"Brutvogelarten mit Nachweis ab {int(cell_species.last_breeding_year.min())} "
+                  f"in diesem Quadrat, aufgeteilt nach Meldung auf {_name} in der Brutzeit "
+                  f"2020–2024. Wissenschaftliche Namen nach Catalogue of Life."),
+            mo.hstack([
+                mo.vstack([mo.md(f"**Fehlen auf {_name} ({len(_missing)})**"),
+                           mo.ui.table(_missing[list(_columns)].rename(columns=_columns),
+                                       selection=None, page_size=10)]),
+                mo.vstack([mo.md(f"**Gemeldet auf {_name} ({len(_reported)})**"),
+                           mo.ui.table(_reported[list(_reported_columns)]
+                                       .rename(columns=_reported_columns),
+                                       selection=None, page_size=10)]),
+            ], justify="start", align="start", gap=2),
+        ])
 
-    # --- Neu seit 2025
-    # TODO: folgt mit der iNaturalist-Ingestion. Vorschlag zur Definition: Art mit Brutnachweis, die 2020-2024 auf iNaturalist in diesem Quadrat fehlte und ab 2025 gemeldet wurde.
-    _new = mo.callout(mo.md(
-        "Folgt mit der iNaturalist-Ingestion: Arten mit Brutnachweis, die 2020–2024 auf "
-        "iNaturalist in diesem Quadrat fehlten und seit 2025 gemeldet wurden. Getrennt von der "
-        "Analyse ausgewiesen."), kind="info")
+    # --- Neu seit 2025: eigene Ebene aus der iNaturalist-Ingestion, nicht Teil der Analyse
+    if new_species is None:
+        _new = mo.callout(mo.md(
+            "Folgt mit der iNaturalist-Ingestion (`inat_new_species.parquet`): Arten mit "
+            "Brutnachweis, die 2020–2024 auf iNaturalist in diesem Quadrat fehlten und seit "
+            "2025 gemeldet wurden. Getrennt von der Analyse ausgewiesen."), kind="info")
+    else:
+        _new_rows = cd.new_species_in_cell(new_species, _cell_id)
+        _new_columns = {"species": "Art", "first_observed": "Erste Meldung",
+                        "observations": "Meldungen seit 2025"}
+        _new = mo.vstack([
+            mo.callout(mo.md(
+                "Live-Ebene aus der iNaturalist-API, **nicht** in Quote und Hypothesentests "
+                "enthalten. Eine Meldung ist kein Brutnachweis."), kind="neutral"),
+            mo.md(f"**Neu auf iNaturalist ({len(_new_rows)})**"),
+            mo.ui.table(_new_rows[list(_new_columns)].rename(columns=_new_columns),
+                        selection=None, page_size=10),
+        ])
 
     mo.vstack([
         mo.md(f"## Quadrat {cd.cell_label(_row.e_min, _row.n_min)} (LV95, Südwest-Ecke)"),

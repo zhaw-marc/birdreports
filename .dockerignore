@@ -1,0 +1,8 @@
+# Alles ausschliessen, nur explizit Benoetigtes zulassen (siehe Dockerfile)
+*
+!app/requirements.txt
+!app/coverage_data.py
+!app/coverage_explorer.py
+!build_out/cell_platform.parquet
+!build_out/cell_species.parquet
+!build_out/build_log.json

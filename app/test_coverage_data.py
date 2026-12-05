@@ -1,8 +1,8 @@
 """Tests der Datenschicht der App (pytest app/).
 
-Prüfen, dass die Werte der App mit der Analysetabelle aus Teil 1 übereinstimmen
-(Nachweis «Richtigkeit»). Gelesen wird die CSV-Fassung der Analysetabelle, damit die Tests
-ohne pyarrow laufen."""
+Prüfen, dass die Werte, die die App aus cell_platform.parquet liest, mit der Analysetabelle aus
+Teil 1 übereinstimmen (Nachweis «Richtigkeit»). Die Analysetabelle wird als CSV gelesen, also
+unabhängig von der Parquet-Kette."""
 
 import json
 import sys
@@ -20,12 +20,16 @@ import coverage_data as cd  # noqa: E402
 
 @pytest.fixture(scope="module")
 def cells():
-    return cd.load_cells(ROOT / "build_out" / "analysis_cells.csv")
+    cells = pd.read_csv(ROOT / "build_out" / "analysis_cells.csv")
+    return cells[cells.in_main_analysis].reset_index(drop=True)
 
 
 @pytest.fixture(scope="module")
-def qp(cells):
-    return cd.to_quadrat_plattform(cells)
+def qp():
+    path = ROOT / "build_out" / "cell_platform.parquet"
+    if not path.exists():
+        pytest.skip("cell_platform.parquet fehlt: python src/build_serving_tables.py")
+    return cd.load_cell_platform(path)
 
 
 def test_only_main_analysis_cells(cells):
@@ -50,6 +54,21 @@ def test_values_match_analysis_table(cells, qp, key):
     records = "records" if key == "any" else f"records_{key}"
     assert (part.records.to_numpy() == cells[records].to_numpy()).all()
     assert (part.reference_species.to_numpy() == cells.reference_species.to_numpy()).all()
+
+
+def test_expected_coverage(qp):
+    assert qp.expected_coverage.between(0, 1).all()
+    assert qp.residual.notna().all()
+    # «deutlich unter Erwartung» nur mit Meldungen und negativem Rest
+    flagged = qp[qp.below_expectation]
+    assert (flagged.records > 0).all() and (flagged.residual < -2).all()
+
+
+def test_effort_breaks(qp):
+    breaks = cd.effort_breaks(qp)
+    assert set(breaks) == set(cd.PLATFORMS)
+    for low, high in breaks.values():
+        assert 0 < low < high
 
 
 def test_landuse_shares_sum_to_one(qp):

@@ -1,0 +1,13 @@
+# Lokaler Test des Containers, gleiche Einstellungen wie spaeter auf Cloud Run.
+#   docker compose up --build     ->  http://localhost:8080
+services:
+  app:
+    build: .
+    image: birdreports-app:local
+    ports:
+      - "8080:8080"
+    mem_limit: 1g          # wie --memory 1Gi auf Cloud Run
+    cpus: 1
+    # Neuere Daten ohne Neubau testen (z. B. mit cell_species.parquet):
+    # volumes:
+    #   - ./build_out:/data:ro

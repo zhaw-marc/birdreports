@@ -24,9 +24,11 @@ build_log.json neben der Tabelle und werden mit ausgegeben. Sensitivitaetslaeufe
 indem build_analysis_table.py mit anderen Parametern in einen eigenen Ordner schreibt und
 dieses Skript auf die dortige Tabelle zeigt.
 
-Die Abdeckungsquote ist ein Anteil nahe 0 (Plattformen ausser eBird) und die Modelle sind
-linear. Das ist eine bewusste Vereinfachung fuer Teil 1; die Grenzen stehen in der Konzeption
-unter den Limitationen. H1 und H2 stuetzen sich primaer auf die rangbasierte Spearman-Korrelation.
+Die Abdeckungsquote ist ein Anteil nahe 0 (Plattformen ausser eBird) und die Modelle 1 bis 3
+sind linear. Das war eine bewusste Vereinfachung fuer Teil 1; H1 und H2 stuetzen sich primaer
+auf die rangbasierte Spearman-Korrelation. Teil 2 ergaenzt dieselben Modelle als binomiale
+GLM (Treffer von reference_species, Logit-Link, Sandwich-Standardfehler je Quadrat bzw.
+geclustert nach Quadrat). Sie pruefen, ob die Aussagen von der linearen Naeherung abhaengen.
 
 Aufruf:
   python src/hypothesis_tests.py [build_out/analysis_cells.parquet] [OUT_DIR]
@@ -43,6 +45,10 @@ Quellen:
   Permutationstest fuer Moran's I nach Anselin, L. (1995). Local indicators of spatial
     association - LISA. Geographical Analysis, 27(2), 93-115.
   Heteroskedastie-robuste Standardfehler (HC3) nach MacKinnon, J. G. & White, H. (1985).
+  Binomiales GLM nach McCullagh, P. & Nelder, J. A. (1989). Generalized Linear Models
+    (2. Aufl.). London: Chapman & Hall, Kap. 4. Die Ueberdispersion (Pearson-Chi2 / df) wird
+    ausgegeben; Standardfehler als Sandwich-Schaetzer (HC0) nach White, H. (1980).
+    Econometrica, 48(4), 817-838.
 """
 import json
 import sys
@@ -50,6 +56,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import statsmodels.api as sm
 import statsmodels.formula.api as smf
 from scipy import sparse, stats
 
@@ -249,6 +256,64 @@ show("H3 Robustheit: Spearman Siedlungsanteil gegen Abdeckung je Plattform (ohne
      pd.DataFrame(rank_by_platform).T)
 h3_robust = all(v["interaction"] > 0 and v["p"] < ALPHA for v in robustness.values())
 
+
+# ---------------- Teil 2: binomiale Modelle (Robustheit gegenueber der linearen Naeherung) ----
+# Zielgroesse ist die Zahl der Treffer von reference_species Arten (Logit-Link). Die
+# Koeffizienten sind Log-Odds; exp(0.1 * b) ist das Chancenverhaeltnis fuer 10 Prozentpunkte
+# mehr Flaeche der Klasse (statt Landwirtschaft). Die Arten eines Quadrats werden nicht
+# unabhaengig gemeldet (Ueberdispersion). Darum Sandwich-Standardfehler je Quadrat: Sie sind
+# hier rund siebenmal groesser als die quasi-binomialen und damit die vorsichtigere Wahl.
+def binomial_glm(formula, data, hits, cluster=None):
+    data = data.assign(_misses=data.reference_species - data[hits])
+    model = smf.glm(f"{hits} + _misses ~ {formula}", data=data, family=sm.families.Binomial())
+    if cluster is None:
+        return model.fit(cov_type="HC0")   # eine Zeile je Quadrat
+    return model.fit(cov_type="cluster", cov_kwds={"groups": data[cluster]})
+
+
+def glm_coefficients(model, title):
+    ci = model.conf_int()
+    frame = pd.DataFrame({"coefficient": model.params.round(4), "std_error": model.bse.round(4),
+                          "ci_low": ci[0].round(4), "ci_high": ci[1].round(4),
+                          "odds_ratio_10pp": np.exp(0.1 * model.params).round(3),
+                          "p": model.pvalues})
+    show(title, frame)
+    return frame
+
+
+land = "share_settlement + share_wooded + share_unproductive"
+glm_1 = binomial_glm(land, cells, "hits_any")
+glm_coefficients(glm_1, "Teil 2, binomial 1: Landnutzung ohne Kontrolle (HC0)")
+glm_2 = binomial_glm(f"{land} + log_records + log_observers", cells, "hits_any")
+glm_coefficients(glm_2, "Teil 2, binomial 2: Landnutzung mit Beobachtungsaufwand (HC0)")
+long["hits"] = np.where(long.platform == "ebird", long.hits_ebird, long.hits_inaturalist)
+glm_3 = binomial_glm(f"platform * ({land} + log_records_platform + log_observers_platform)",
+                     long, "hits", cluster="cell_id")
+glm_coefficients(glm_3, "Teil 2, binomial 3: H3, Plattform x Landnutzung und Aufwand "
+                        "(geclustert nach Quadrat)")
+glm_3c = binomial_glm(f"platform * ({land})", long, "hits", cluster="cell_id")
+
+
+def glm_term(model, name):
+    ci = model.conf_int().loc[name]
+    return {"coefficient": round(float(model.params[name]), 4), "ci_low": round(float(ci[0]), 4),
+            "ci_high": round(float(ci[1]), 4), "p": float(model.pvalues[name])}
+
+
+binomial_summary = {
+    "H1 Siedlung ohne Aufwand (binomial 1)": glm_term(glm_1, "share_settlement"),
+    "H1 Siedlung mit Aufwand (binomial 2)": glm_term(glm_2, "share_settlement"),
+    "H2 unproduktiv ohne Aufwand (binomial 1)": glm_term(glm_1, "share_unproductive"),
+    "H2 unproduktiv mit Aufwand (binomial 2)": glm_term(glm_2, "share_unproductive"),
+    "H3 Interaktion mit Aufwand (binomial 3)": glm_term(glm_3, term),
+    "H3 Interaktion ohne Aufwand": glm_term(glm_3c, term),
+}
+show("Teil 2: Kernterme der binomialen Modelle (Log-Odds)", pd.DataFrame(binomial_summary).T)
+show("Teil 2: Dispersion der binomialen Modelle (Pearson-Chi2 / Freiheitsgrade)", {
+    "binomial 1": round(float(glm_1.pearson_chi2 / glm_1.df_resid), 2),
+    "binomial 2": round(float(glm_2.pearson_chi2 / glm_2.df_resid), 2),
+    "binomial 3": round(float(glm_3.pearson_chi2 / glm_3.df_resid), 2)})
+
 # ---------------- Holm-Korrektur ueber die drei primaeren Tests ----------------
 raw_p = {"H1 (Spearman Siedlung)": h1["p"], "H2 (Spearman unproduktiv)": h2["p"],
          "H3 (Interaktion)": h3["p"]}
@@ -316,8 +381,21 @@ answer = {
     },
     "Modellgrenze": "Die Abdeckungsquote ist ein Anteil, bei iNaturalist und Observation.org "
                     "nahe 0. Die lineare Regression ist dafuer nur eine Naeherung; primaer "
-                    "tragen die rangbasierten Spearman-Tests. Ein binomiales Modell ist fuer "
-                    "Teil 2 vorgesehen.",
+                    "tragen die rangbasierten Spearman-Tests.",
+    "Binomiale Modelle (Teil 2)": "Log-Odds: "
+                    + "; ".join(f"{k} {v['coefficient']:+.3f} [{v['ci_low']:.3f}, "
+                                f"{v['ci_high']:.3f}]" for k, v in binomial_summary.items())
+                    + ". Gleiche Richtung wie linear: "
+                    + ", ".join(f"{name} {'ja' if same else 'nein'}" for name, same in {
+                        "H1 ohne Aufwand": np.sign(glm_1.params["share_settlement"])
+                        == np.sign(model_1.params["share_settlement"]),
+                        "H1 mit Aufwand": np.sign(glm_2.params["share_settlement"])
+                        == np.sign(model_2.params["share_settlement"]),
+                        "H3 mit Aufwand": np.sign(glm_3.params[term])
+                        == np.sign(model_3.params[term]),
+                        "H3 ohne Aufwand": np.sign(glm_3c.params[term])
+                        == np.sign(variants["C: ohne Kontrolle des Aufwands"].params[term]),
+                    }.items()) + ".",
     "Limitation": f"Moran's I der Residuen von Modell 2: {moran_model_2['morans_i']} "
                   f"(p = {moran_model_2['p_permutation']}). Benachbarte Quadrate sind nicht "
                   "unabhaengig; die p-Werte sind entsprechend vorsichtig zu lesen.",

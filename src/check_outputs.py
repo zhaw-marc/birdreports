@@ -121,7 +121,9 @@ def check_relationships(cells, reference, landuse, platform, parameters):
     check("relationships: Quadrate der Analysetabelle = Quadrate der Landnutzung",
           set(cells.cell_id) == set(landuse.cell_id))
     min_year = parameters.get("min_breeding_year", 2020)
-    main_reference = reference[(~reference.ten_km) & (reference.last_breeding_year >= min_year)]
+    recent = reference.last_breeding_year >= min_year
+    main_reference = (reference[recent] if parameters.get("include_10km", False)
+                      else reference[(~reference.ten_km) & recent])
     counted = main_reference.groupby("cell_id").size()
     expected = cells.set_index("cell_id").reference_species
     recount = counted.reindex(expected.index, fill_value=0)

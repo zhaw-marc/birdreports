@@ -78,6 +78,17 @@ marimo edit notebooks/birdreports.py    # interaktiv
 marimo run  notebooks/birdreports.py    # nur lesen
 ```
 
+## App «Abdeckungs-Explorer» (Teil 2)
+
+Die marimo-App `app/coverage_explorer.py` zeigt pro 5-km-Quadrat, welcher Anteil der Brutvogelarten auf eBird, iNaturalist, Observation.org oder allen Plattformen gemeldet wurde, wahlweise auch den Meldeaufwand. Nach einem Klick auf ein Quadrat folgen Kennzahlen, Plattformvergleich, Landnutzung, die Einordnung gegenüber allen Quadraten sowie die gemeldeten und fehlenden Arten. Die App liest nur `analysis_cells.parquet`, `cell_species.parquet` und `build_log.json` aus `build_out/` (oder aus `BIRDREPORTS_DATA`).
+
+```
+python src/build_serving_tables.py      # cell_species.parquet aus den bereinigten Tabellen
+pytest app                              # Werte der App gegen die Analysetabelle
+marimo run app/coverage_explorer.py     # App starten
+docker compose up --build               # als Container, http://localhost:8080
+```
+
 ## Struktur
 
 ```
@@ -95,6 +106,7 @@ birdreports/
 │   ├── storage_test.py          # Storage-Evaluation DuckDB gegen SQLite
 │   ├── profile_data.py          # initiale Analyse der Datengrundlage (misst nur)
 │   ├── build_analysis_table.py  # Bereinigung und Analysetabelle pro Quadrat
+│   ├── build_serving_tables.py  # Artentabelle der App (cell_species.parquet)
 │   ├── check_outputs.py         # Datenprüfungen nach dem Muster der dbt-Tests
 │   └── hypothesis_tests.py      # Hypothesentests H1 bis H3 inkl. Robustheit von H3
 ├── mappings/
@@ -256,7 +268,9 @@ Bezeichner und Spaltennamen sind im gesamten Repository englisch, Kommentare, Do
 - [x] Beantwortung der Forschungsfragen im Notebook, mit Quellenangaben
 - [x] Sensitivitätsläufe zu Referenzalter und iNaturalist-Schwelle (`build_out_sens_*`, `analysis_out_sens_*`)
 - [x] Präsentation (`docs/presentation/`)
-- [ ] Weitere Sensitivitätsanalysen (10-km-Meldungen, Brutzeitgrenzen, Randquadrate), vorgesehen für Teil 2
+- [x] Teil 2: weitere Sensitivitätsläufe (10-km-Nachweise, Brutzeit Mai–Juni, Randquadrate ab 2'000 ha)
+- [x] Teil 2: binomiale Modelle zu H1 bis H3 (`hypothesis_tests.py`)
+- [x] Teil 2: Serving-Tabellen der App mit erwarteter Quote je Aufwand (`build_serving_tables.py`)
 
 ## Ergebnisse der Hypothesentests
 
@@ -289,7 +303,7 @@ Ohne Kontrolle hängt die Abdeckung von eBird absolut stärker am Siedlungsantei
 
 Moran's I der Residuen von Modell 2 beträgt 0,113 (Permutationstest mit 999 Permutationen, p = 0,001, Rook-Nachbarschaft auf dem 5-km-Raster), das der Abdeckungsquote selbst 0,304. Benachbarte Quadrate sind demnach nicht unabhängig, womit die in der Konzeption angekündigte räumliche Autokorrelation tatsächlich auftritt und die p-Werte entsprechend vorsichtig zu interpretieren sind.
 
-Die Abdeckungsquote ist bei iNaturalist und Observation.org ein Anteil nahe 0, wofür die lineare Regression nur eine Näherung ist. Die Aussagen zu H1 und H2 stützen sich deshalb primär auf Spearman; ein binomiales Modell ist für Teil 2 vorgesehen.
+Die Abdeckungsquote ist bei iNaturalist und Observation.org ein Anteil nahe 0, wofür die lineare Regression nur eine Näherung ist. Die Aussagen zu H1 und H2 stützen sich deshalb primär auf Spearman; die binomialen Modelle aus Teil 2 stehen weiter unten.
 
 ### Sensitivität
 
@@ -307,6 +321,52 @@ Die zwei Sensitivitätsläufe verändern je eine Setzung der Hauptanalyse (siehe
 | Moran's I der Residuen | 0,113 | 0,160 | 0,113 |
 
 Die Aussagen sind in allen drei Läufen gleich: H1 gestützt, H2 nicht gestützt, H3 nur in der bedingten Form, der Siedlungsanteil in Modell 2 nicht von null verschieden. Die Schwelle für iNaturalist (2'500 gegen 5'000 m) ändert die Ergebnisse praktisch nicht, weil sie nur 2'455 Meldungen betrifft; sie belegt eher die Qualität der Koordinaten als eine Abhängigkeit der Ergebnisse. Das Referenzalter verschiebt vor allem das Niveau der Abdeckung (32,6 gegen 39,9 %), weil ältere Nachweise häufiger als Lücke erscheinen, und etwas die Effektstärken, ohne eine Schlussfolgerung zu kippen.
+
+### Teil 2: weitere Sensitivitätsläufe
+
+Drei weitere Läufe ändern je eine Bereinigungsregel (`--include-10km`, `--breeding-months 5 6`, `--min-hectares 2000`). Alle bestehen die 35 Datenprüfungen.
+
+| | Hauptanalyse | mit 10-km-Nachweisen | Brutzeit Mai–Juni | Randquadrate ab 2'000 ha |
+|---|---|---|---|---|
+| Quadrate / Referenzpaare | 1'614 / 86'530 | 1'622 / 87'393 | 1'614 / 86'530 | 1'553 / 83'717 |
+| Plattformmeldungen | 603'123 | 603'123 | 297'861 | 603'123 |
+| mittlere Abdeckung, alle Plattformen | 39,9 % | 39,4 % | 29,4 % | 39,9 % |
+| H1 Spearman rho [KI] | 0,338 [0,293; 0,382] | 0,346 [0,301; 0,390] | 0,388 [0,344; 0,430] | 0,337 [0,291; 0,381] |
+| H2 Spearman rho [KI] | −0,001 [−0,050; 0,048] | −0,009 [−0,058; 0,039] | −0,079 [−0,128; −0,031] | 0,013 [−0,037; 0,063] |
+| H3 Interaktion, primär (A) [KI] | +0,235 [0,151; 0,319] | +0,238 [0,155; 0,322] | +0,165 [0,092; 0,237] | +0,232 [0,146; 0,318] |
+| H3 Interaktion ohne Aufwand (C) | −0,714 | −0,708 | −0,756 | −0,735 |
+| Siedlung in Modell 2 [KI] | −0,059 [−0,133; 0,015] | −0,067 [−0,141; 0,008] | −0,040 [−0,112; 0,032] | −0,063 [−0,138; 0,012] |
+| Moran's I der Residuen | 0,113 | 0,122 | 0,143 | 0,130 |
+
+Die 10-km-Nachweise und die Schwelle für Randquadrate ändern praktisch nichts. Die engere Brutzeit halbiert die Meldungen und senkt die Abdeckung um rund 10 Prozentpunkte. H1 und H3 bleiben, aber H2 wird schwach negativ und übersteht die Holm-Korrektur (p_holm = 0,0014). Es ist der einzige Lauf, in dem H2 gestützt wäre. Der Effekt ist klein (rho = −0,08), und weil wir die Hauptanalyse vor diesen Läufen festgelegt haben, bleibt sie bei April bis Juli. Wir berichten H2 als nicht gestützt, aber abhängig von der Brutzeitgrenze.
+
+### Teil 2: binomiale Modelle
+
+Die Modelle 1 bis 3 wurden als binomiale GLM wiederholt: Treffer von `reference_species` Arten, Logit-Link, Sandwich-Standardfehler je Quadrat bzw. geclustert nach Quadrat. Die Ergebnisse stehen als Log-Odds in `analysis_out*/hypothesis_tests.json`.
+
+| Term (Hauptanalyse) | linear | binomial (Log-Odds) [KI] |
+|---|---|---|
+| H1 Siedlung ohne Aufwand | +1,20 | +4,91 [4,18; 5,64] |
+| H1 Siedlung mit Aufwand | −0,059 [−0,133; 0,015] | −0,74 [−1,10; −0,39] |
+| H2 unproduktiv ohne Aufwand | (Spearman −0,001) | +1,24 [0,89; 1,58] |
+| H2 unproduktiv mit Aufwand | +0,130 [0,096; 0,164] | +0,48 [0,31; 0,65] |
+| H3 Interaktion mit Aufwand | +0,235 [0,151; 0,319] | +1,13 [0,58; 1,68] |
+| H3 Interaktion ohne Aufwand | −0,714 [−0,871; −0,557] | +0,79 [−0,07; 1,65] |
+
+Die Überdispersion ist deutlich (Pearson-χ²/df 16,0 ohne Aufwand, 2,4 mit Aufwand). Die Richtung von H1 und der bedingten H3 bleibt. Drei Unterschiede sind wichtig:
+
+- Mit Aufwand ist der Siedlungsanteil binomial signifikant negativ, linear war er nicht von null verschieden. Bei gleichem Aufwand melden die Plattformen in Siedlungsquadraten also eher weniger der dort brütenden Arten.
+- Ohne Aufwandskontrolle kehrt sich die H3-Interaktion binomial nicht mehr um. Der negative Wert des linearen Modells C hing also auch an der Skala, weil iNaturalist nahe 0 liegt. Das stützt die bedingte Lesart von H3.
+- H2 ohne Aufwand ist binomial positiv, Spearman dagegen null. Das binomiale Modell gewichtet artenreiche Quadrate stärker, deshalb tragen wir H2 weiterhin über Spearman.
+
+### Teil 2: Serving-Tabellen
+
+`src/build_serving_tables.py` schreibt aus den bereinigten Tabellen die zwei Tabellen der App und prüft sie gegen `analysis_cells.parquet`:
+
+- `cell_platform.parquet` (quadrat_plattform): eine Zeile pro Quadrat und Plattform mit Quote, Treffern, Meldungen, Beobachtern, Landnutzung und Aufwandsklasse. Dazu kommen `expected_coverage` und `residual` aus einem binomialen Aufwandsmodell je Plattform (Treffer auf log(1 + Meldungen) und log(1 + Beobachter)). `below_expectation` markiert Quadrate mit Meldungen und einem standardisierten Rest unter −2.
+- `cell_species.parquet` (quadrat_art): eine Zeile pro Art und Quadrat mit `reported_<plattform>` und `records_<plattform>`.
+
+In der Hauptanalyse liegen 50 Quadrate (alle Plattformen) deutlich unter der Erwartung. Davon sind 50 auch bei 5'000 m markiert, 48 bei 2'000 ha, 47 mit 10-km-Nachweisen, 36 mit allen Brutjahren und 32 bei Mai–Juni. Die Markierung hängt also vor allem an Referenzalter und Brutzeit.
 
 ## Storage
 

@@ -37,6 +37,9 @@ RUNS=(
   "build_out analysis_out"
   "build_out_sens_all_years analysis_out_sens_all_years --min-breeding-year 0"
   "build_out_sens_5000m analysis_out_sens_5000m --max-uncertainty 5000"
+  "build_out_sens_10km analysis_out_sens_10km --include-10km"
+  "build_out_sens_may_june analysis_out_sens_may_june --breeding-months 5 6"
+  "build_out_sens_2000ha analysis_out_sens_2000ha --min-hectares 2000"
 )
 
 if [[ $ANALYSIS_ONLY -eq 0 ]]; then
@@ -66,10 +69,15 @@ for run in "${RUNS[@]}"; do
     "$PYTHON" src/build_analysis_table.py "$LANDUSE" "$PLATFORM" "$REFERENCE" "$MAPPING" \
       "$build_dir" "$@"
   fi
+  step "Serving-Tabellen der App (cell_platform, cell_species) -> $build_dir"
+  "$PYTHON" src/build_serving_tables.py "$build_dir"
   step "Datenpruefungen -> $build_dir"
   "$PYTHON" src/check_outputs.py "$build_dir"
   step "Hypothesentests -> $analysis_dir"
   "$PYTHON" src/hypothesis_tests.py "$build_dir/analysis_cells.parquet" "$analysis_dir"
 done
 
-step "Fertig. Notebook: marimo run notebooks/birdreports.py"
+step "Tests der App"
+"$PYTHON" -m pytest -q app
+
+step "Fertig. Notebook: marimo run notebooks/birdreports.py, App: marimo run app/coverage_explorer.py"

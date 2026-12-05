@@ -1,0 +1,16 @@
+{
+ "cell_species_rows": 86530,
+ "cell_platform_rows": 6456,
+ "dispersion": {
+  "ebird": 2.56,
+  "inaturalist": 1.07,
+  "observation_org": 1.24,
+  "any": 2.6
+ },
+ "below_expectation": {
+  "any": 50,
+  "ebird": 43,
+  "inaturalist": 15,
+  "observation_org": 18
+ }
+}

@@ -1,0 +1,951 @@
+{
+ "Datengrundlage": {
+  "source": "build_out_sens_may_june/analysis_cells.parquet",
+  "parameters": {
+   "grid_size_m": 5000,
+   "years": [
+    2020,
+    2024
+   ],
+   "breeding_months": [
+    5,
+    6
+   ],
+   "min_hectares": 1000,
+   "excluded_uncertainty_m": 7070,
+   "min_breeding_year": 2020,
+   "max_uncertainty_inaturalist_m": 2500,
+   "include_10km": false
+  },
+  "cells": 1614,
+  "reference_pairs": 86530,
+  "coverage_any_mean": 0.294,
+  "coverage_any_median": 0.232
+ },
+ "Verteilung der Variablen": {
+  "columns": [
+   "coverage_any",
+   "coverage_ebird",
+   "coverage_inaturalist",
+   "coverage_observation_org",
+   "share_settlement",
+   "share_agriculture",
+   "share_wooded",
+   "share_unproductive",
+   "records",
+   "observers",
+   "reference_species"
+  ],
+  "index": [
+   "count",
+   "mean",
+   "std",
+   "min",
+   "25%",
+   "50%",
+   "75%",
+   "max"
+  ],
+  "data": [
+   [
+    1614.0,
+    1614.0,
+    1614.0,
+    1614.0,
+    1614.0,
+    1614.0,
+    1614.0,
+    1614.0,
+    1614.0,
+    1614.0,
+    1614.0
+   ],
+   [
+    0.294,
+    0.279,
+    0.031,
+    0.023,
+    0.08,
+    0.359,
+    0.324,
+    0.236,
+    179.099,
+    7.191,
+    53.612
+   ],
+   [
+    0.279,
+    0.282,
+    0.073,
+    0.054,
+    0.101,
+    0.193,
+    0.198,
+    0.283,
+    671.999,
+    18.349,
+    24.719
+   ],
+   [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   [
+    0.016,
+    0.0,
+    0.0,
+    0.0,
+    0.01,
+    0.21,
+    0.177,
+    0.014,
+    1.0,
+    1.0,
+    36.0
+   ],
+   [
+    0.232,
+    0.208,
+    0.0,
+    0.0,
+    0.045,
+    0.36,
+    0.316,
+    0.099,
+    20.0,
+    3.0,
+    57.0
+   ],
+   [
+    0.526,
+    0.51,
+    0.025,
+    0.02,
+    0.113,
+    0.508,
+    0.467,
+    0.412,
+    98.0,
+    7.0,
+    71.0
+   ],
+   [
+    0.944,
+    0.944,
+    0.649,
+    0.5,
+    0.842,
+    0.802,
+    0.929,
+    1.0,
+    8756.0,
+    373.0,
+    125.0
+   ]
+  ]
+ },
+ "H1/H2: Spearman-Korrelation mit der Abdeckungsquote (alle drei Plattformen)": {
+  "columns": [
+   "rho",
+   "ci_low",
+   "ci_high",
+   "p",
+   "n"
+  ],
+  "index": [
+   "H1 Siedlung",
+   "H2 unproduktiv",
+   "(zusaetzlich) agriculture",
+   "(zusaetzlich) wooded",
+   "(zusaetzlich) effort_records"
+  ],
+  "data": [
+   [
+    0.388,
+    0.344,
+    0.43,
+    3.767343021e-59,
+    1614.0
+   ],
+   [
+    -0.079,
+    -0.128,
+    -0.031,
+    0.0014267785,
+    1614.0
+   ],
+   [
+    0.003,
+    -0.046,
+    0.052,
+    0.9026136753,
+    1614.0
+   ],
+   [
+    0.062,
+    0.014,
+    0.111,
+    0.012092895,
+    1614.0
+   ],
+   [
+    0.964,
+    0.959,
+    0.968,
+    0.0,
+    1614.0
+   ]
+  ]
+ },
+ "Modell 1: Landnutzung ohne Kontrolle (HC3)": {
+  "columns": [
+   "coefficient",
+   "std_error",
+   "ci_low",
+   "ci_high",
+   "t",
+   "p"
+  ],
+  "index": [
+   "Intercept",
+   "share_settlement",
+   "share_wooded",
+   "share_unproductive"
+  ],
+  "data": [
+   [
+    0.125,
+    0.0249,
+    0.0763,
+    0.1737,
+    5.03,
+    4.931e-07
+   ],
+   [
+    1.1314,
+    0.0725,
+    0.9892,
+    1.2736,
+    15.6,
+    7.5934067e-55
+   ],
+   [
+    0.1638,
+    0.045,
+    0.0757,
+    0.252,
+    3.64,
+    0.0002690355
+   ],
+   [
+    0.1052,
+    0.0332,
+    0.0402,
+    0.1702,
+    3.17,
+    0.0015233662
+   ]
+  ]
+ },
+ "Modell 2: Landnutzung mit Beobachtungsaufwand als Kontrolle (HC3)": {
+  "columns": [
+   "coefficient",
+   "std_error",
+   "ci_low",
+   "ci_high",
+   "t",
+   "p"
+  ],
+  "index": [
+   "Intercept",
+   "share_settlement",
+   "share_wooded",
+   "share_unproductive",
+   "log_records",
+   "log_observers"
+  ],
+  "data": [
+   [
+    -0.0722,
+    0.0093,
+    -0.0904,
+    -0.0541,
+    -7.79,
+    0.0
+   ],
+   [
+    -0.0396,
+    0.0367,
+    -0.1116,
+    0.0323,
+    -1.08,
+    0.2801930483
+   ],
+   [
+    -0.0035,
+    0.0165,
+    -0.0358,
+    0.0288,
+    -0.21,
+    0.8322595159
+   ],
+   [
+    0.0837,
+    0.0124,
+    0.0595,
+    0.1079,
+    6.77,
+    0.0
+   ],
+   [
+    0.1459,
+    0.0028,
+    0.1403,
+    0.1514,
+    51.25,
+    0.0
+   ],
+   [
+    -0.0539,
+    0.0063,
+    -0.0662,
+    -0.0416,
+    -8.57,
+    1.080434621e-17
+   ]
+  ]
+ },
+ "Modellguete": {
+  "columns": [
+   "n",
+   "R2",
+   "R2_adj"
+  ],
+  "index": [
+   "Modell 1",
+   "Modell 2"
+  ],
+  "data": [
+   [
+    1614.0,
+    0.136,
+    0.134
+   ],
+   [
+    1614.0,
+    0.885,
+    0.885
+   ]
+  ]
+ },
+ "Modell 3: H3, Plattform x Landnutzung und Aufwand (geclustert nach Quadrat)": {
+  "columns": [
+   "coefficient",
+   "std_error",
+   "ci_low",
+   "ci_high",
+   "t",
+   "p"
+  ],
+  "index": [
+   "Intercept",
+   "platform[T.inaturalist]",
+   "share_settlement",
+   "platform[T.inaturalist]:share_settlement",
+   "share_wooded",
+   "platform[T.inaturalist]:share_wooded",
+   "share_unproductive",
+   "platform[T.inaturalist]:share_unproductive",
+   "log_records_platform",
+   "platform[T.inaturalist]:log_records_platform",
+   "log_observers_platform",
+   "platform[T.inaturalist]:log_observers_platform"
+  ],
+  "data": [
+   [
+    -0.049,
+    0.0088,
+    -0.0661,
+    -0.0318,
+    -5.59,
+    2.21e-08
+   ],
+   [
+    0.0282,
+    0.0089,
+    0.0107,
+    0.0457,
+    3.15,
+    0.0016058053
+   ],
+   [
+    -0.085,
+    0.0357,
+    -0.155,
+    -0.0151,
+    -2.38,
+    0.0171245801
+   ],
+   [
+    0.1645,
+    0.037,
+    0.092,
+    0.2369,
+    4.45,
+    8.6181e-06
+   ],
+   [
+    -0.0076,
+    0.0158,
+    -0.0387,
+    0.0234,
+    -0.48,
+    0.6288317303
+   ],
+   [
+    0.0223,
+    0.016,
+    -0.009,
+    0.0535,
+    1.4,
+    0.1627314795
+   ],
+   [
+    0.0639,
+    0.0118,
+    0.0408,
+    0.0869,
+    5.43,
+    5.53e-08
+   ],
+   [
+    -0.0374,
+    0.0119,
+    -0.0608,
+    -0.014,
+    -3.14,
+    0.0017105411
+   ],
+   [
+    0.1362,
+    0.0028,
+    0.1307,
+    0.1417,
+    48.8,
+    0.0
+   ],
+   [
+    -0.0488,
+    0.0045,
+    -0.0575,
+    -0.0401,
+    -10.94,
+    7.206831634e-28
+   ],
+   [
+    -0.0405,
+    0.0067,
+    -0.0535,
+    -0.0274,
+    -6.08,
+    1.2e-09
+   ],
+   [
+    -0.0202,
+    0.0083,
+    -0.0364,
+    -0.0039,
+    -2.43,
+    0.0149269145
+   ]
+  ]
+ },
+ "H3: Interaktionsterm (Differenz der Siedlungssteigung iNaturalist minus eBird)": {
+  "coefficient": 0.1645,
+  "ci_low": 0.09201,
+  "ci_high": 0.2369,
+  "p": 8.618e-06,
+  "n_rows": 3228,
+  "n_cells": 1614
+ },
+ "Steigung des Siedlungsanteils je Plattform (eigene Modelle, HC3)": {
+  "columns": [
+   "slope_settlement",
+   "ci_low",
+   "ci_high",
+   "p",
+   "R2"
+  ],
+  "index": [
+   "ebird",
+   "inaturalist",
+   "observation_org"
+  ],
+  "data": [
+   [
+    -0.085,
+    -0.1556,
+    -0.0145,
+    0.0181635329,
+    0.895
+   ],
+   [
+    0.0794,
+    0.0376,
+    0.1212,
+    0.0001954508,
+    0.866
+   ],
+   [
+    0.007,
+    -0.0216,
+    0.0356,
+    0.6328311038,
+    0.784
+   ]
+  ]
+ },
+ "H3 Robustheit: Interaktionsterm je Spezifikation (geclustert nach Quadrat)": {
+  "columns": [
+   "interaction",
+   "ci_low",
+   "ci_high",
+   "p"
+  ],
+  "index": [
+   "A: Plattform x Landnutzung und Aufwand (primaer, Modell 3)",
+   "B: Aufwand mit gemeinsamem Koeffizienten",
+   "C: ohne Kontrolle des Aufwands"
+  ],
+  "data": [
+   [
+    0.1645,
+    0.092,
+    0.2369,
+    8.6181e-06
+   ],
+   [
+    -0.2761,
+    -0.3456,
+    -0.2066,
+    0.0
+   ],
+   [
+    -0.7559,
+    -0.9022,
+    -0.6095,
+    4.324509122e-24
+   ]
+  ]
+ },
+ "H3 Robustheit: Spearman Siedlungsanteil gegen Abdeckung je Plattform (ohne Kontrolle)": {
+  "columns": [
+   "rho",
+   "ci_low",
+   "ci_high",
+   "p",
+   "n"
+  ],
+  "index": [
+   "ebird",
+   "inaturalist",
+   "observation_org"
+  ],
+  "data": [
+   [
+    0.384,
+    0.34,
+    0.426,
+    6.56022209e-58,
+    1614.0
+   ],
+   [
+    0.34,
+    0.295,
+    0.384,
+    4.899862945e-45,
+    1614.0
+   ],
+   [
+    0.275,
+    0.228,
+    0.32,
+    2.659469472e-29,
+    1614.0
+   ]
+  ]
+ },
+ "Teil 2, binomial 1: Landnutzung ohne Kontrolle (HC0)": {
+  "columns": [
+   "coefficient",
+   "std_error",
+   "ci_low",
+   "ci_high",
+   "odds_ratio_10pp",
+   "p"
+  ],
+  "index": [
+   "Intercept",
+   "share_settlement",
+   "share_wooded",
+   "share_unproductive"
+  ],
+  "data": [
+   [
+    -1.3941,
+    0.1317,
+    -1.6522,
+    -1.136,
+    0.87,
+    3.423473917e-26
+   ],
+   [
+    4.5628,
+    0.3691,
+    3.8393,
+    5.2864,
+    1.578,
+    4.278920825e-35
+   ],
+   [
+    0.4133,
+    0.2278,
+    -0.0332,
+    0.8599,
+    1.042,
+    0.0696338473
+   ],
+   [
+    0.9694,
+    0.1899,
+    0.5972,
+    1.3415,
+    1.102,
+    3.31e-07
+   ]
+  ]
+ },
+ "Teil 2, binomial 2: Landnutzung mit Beobachtungsaufwand (HC0)": {
+  "columns": [
+   "coefficient",
+   "std_error",
+   "ci_low",
+   "ci_high",
+   "odds_ratio_10pp",
+   "p"
+  ],
+  "index": [
+   "Intercept",
+   "share_settlement",
+   "share_wooded",
+   "share_unproductive",
+   "log_records",
+   "log_observers"
+  ],
+  "data": [
+   [
+    -3.7288,
+    0.0677,
+    -3.8614,
+    -3.5961,
+    0.689,
+    0.0
+   ],
+   [
+    -0.9183,
+    0.1947,
+    -1.2999,
+    -0.5368,
+    0.912,
+    2.3931e-06
+   ],
+   [
+    0.0533,
+    0.0958,
+    -0.1345,
+    0.2411,
+    1.005,
+    0.5780098116
+   ],
+   [
+    0.3014,
+    0.0986,
+    0.1082,
+    0.4946,
+    1.031,
+    0.002231248
+   ],
+   [
+    0.8982,
+    0.019,
+    0.8611,
+    0.9354,
+    1.094,
+    0.0
+   ],
+   [
+    -0.2199,
+    0.0331,
+    -0.2848,
+    -0.1549,
+    0.978,
+    0.0
+   ]
+  ]
+ },
+ "Teil 2, binomial 3: H3, Plattform x Landnutzung und Aufwand (geclustert nach Quadrat)": {
+  "columns": [
+   "coefficient",
+   "std_error",
+   "ci_low",
+   "ci_high",
+   "odds_ratio_10pp",
+   "p"
+  ],
+  "index": [
+   "Intercept",
+   "platform[T.inaturalist]",
+   "share_settlement",
+   "platform[T.inaturalist]:share_settlement",
+   "share_wooded",
+   "platform[T.inaturalist]:share_wooded",
+   "share_unproductive",
+   "platform[T.inaturalist]:share_unproductive",
+   "log_records_platform",
+   "platform[T.inaturalist]:log_records_platform",
+   "log_observers_platform",
+   "platform[T.inaturalist]:log_observers_platform"
+  ],
+  "data": [
+   [
+    -3.7732,
+    0.071,
+    -3.9124,
+    -3.634,
+    0.686,
+    0.0
+   ],
+   [
+    -1.5661,
+    0.1427,
+    -1.8458,
+    -1.2865,
+    0.855,
+    4.994921945e-28
+   ],
+   [
+    -1.0694,
+    0.2002,
+    -1.4617,
+    -0.6771,
+    0.899,
+    9.16e-08
+   ],
+   [
+    1.0415,
+    0.3267,
+    0.4012,
+    1.6819,
+    1.11,
+    0.0014321309
+   ],
+   [
+    0.0606,
+    0.1011,
+    -0.1375,
+    0.2587,
+    1.006,
+    0.5488586851
+   ],
+   [
+    0.6277,
+    0.2348,
+    0.1675,
+    1.0879,
+    1.065,
+    0.0075049917
+   ],
+   [
+    0.2738,
+    0.1036,
+    0.0708,
+    0.4769,
+    1.028,
+    0.0082191169
+   ],
+   [
+    0.2442,
+    0.2581,
+    -0.2617,
+    0.75,
+    1.025,
+    0.3441186609
+   ],
+   [
+    0.906,
+    0.0201,
+    0.8667,
+    0.9453,
+    1.095,
+    0.0
+   ],
+   [
+    -0.0494,
+    0.0795,
+    -0.2052,
+    0.1065,
+    0.995,
+    0.5347722917
+   ],
+   [
+    -0.2192,
+    0.0373,
+    -0.2923,
+    -0.146,
+    0.978,
+    4.3e-09
+   ],
+   [
+    0.4426,
+    0.1217,
+    0.204,
+    0.6811,
+    1.045,
+    0.0002761164
+   ]
+  ]
+ },
+ "Teil 2: Kernterme der binomialen Modelle (Log-Odds)": {
+  "columns": [
+   "coefficient",
+   "ci_low",
+   "ci_high",
+   "p"
+  ],
+  "index": [
+   "H1 Siedlung ohne Aufwand (binomial 1)",
+   "H1 Siedlung mit Aufwand (binomial 2)",
+   "H2 unproduktiv ohne Aufwand (binomial 1)",
+   "H2 unproduktiv mit Aufwand (binomial 2)",
+   "H3 Interaktion mit Aufwand (binomial 3)",
+   "H3 Interaktion ohne Aufwand"
+  ],
+  "data": [
+   [
+    4.5628,
+    3.8393,
+    5.2864,
+    4.278920825e-35
+   ],
+   [
+    -0.9183,
+    -1.2999,
+    -0.5368,
+    2.3931e-06
+   ],
+   [
+    0.9694,
+    0.5972,
+    1.3415,
+    3.31e-07
+   ],
+   [
+    0.3014,
+    0.1082,
+    0.4946,
+    0.002231248
+   ],
+   [
+    1.0415,
+    0.4012,
+    1.6819,
+    0.0014321309
+   ],
+   [
+    1.6423,
+    0.7201,
+    2.5644,
+    0.0004819968
+   ]
+  ]
+ },
+ "Teil 2: Dispersion der binomialen Modelle (Pearson-Chi2 / Freiheitsgrade)": {
+  "binomial 1": 17.24,
+  "binomial 2": 2.29,
+  "binomial 3": 1.58
+ },
+ "Holm-Korrektur ueber die drei primaeren Tests": {
+  "columns": [
+   "p_raw",
+   "p_holm",
+   "signifikant_5%"
+  ],
+  "index": [
+   "H1 (Spearman Siedlung)",
+   "H2 (Spearman unproduktiv)",
+   "H3 (Interaktion)"
+  ],
+  "data": [
+   [
+    3.767343021e-59,
+    1.130202906e-58,
+    true
+   ],
+   [
+    0.0014267785,
+    0.0014267785,
+    true
+   ],
+   [
+    8.6181e-06,
+    1.72363e-05,
+    true
+   ]
+  ]
+ },
+ "Moran's I der Residuen von Modell 2": {
+  "morans_i": 0.143,
+  "expected": -0.0006,
+  "p_permutation": 0.001,
+  "permutations": 999,
+  "cells_without_neighbours": 0
+ },
+ "Moran's I der Abdeckungsquote selbst (zum Vergleich)": {
+  "morans_i": 0.324,
+  "expected": -0.0006,
+  "p_permutation": 0.001,
+  "permutations": 999,
+  "cells_without_neighbours": 0
+ },
+ "Antwort auf die Forschungsfragen": {
+  "FF1 (Landnutzung)": {
+   "H1 Siedlung": "rho = 0.388 [0.344, 0.43], p_holm = 1.13e-58 -> positiver Zusammenhang",
+   "H2 unproduktiv": "rho = -0.079 [-0.128, -0.031], p_holm = 0.00143 -> negativer Zusammenhang",
+   "mit Kontrolle des Aufwands": "siehe Modell 2: Koeffizient Siedlung -0.040 [-0.112, 0.032], unproduktiv 0.084 [0.059, 0.108]",
+   "Hinweis zur Kontrolle": "Der Aufwand allein erklaert die Abdeckung fast vollstaendig (Spearman log_records 0.964, R2 von Modell 1 0.136 auf 0.885). Die Landnutzung wirkt damit weitgehend ueber den Aufwand. Modell 2 schaetzt den Rest nach Herausrechnen des Aufwands und ist nicht als Widerlegung von H1 zu lesen. Das Muster ist mit einer Vermittlung ueber den Aufwand vereinbar; mit Querschnittsdaten laesst sich das nicht von einer gemeinsamen Ursache wie der Erreichbarkeit unterscheiden."
+  },
+  "FF2 (Plattformen)": {
+   "H3 Interaktion": "0.164 [0.092, 0.237], p_holm = 1.72e-05. Der Wert ist die Differenz der Siedlungssteigung (iNaturalist minus eBird); positiv stuetzt H3.",
+   "H3 gestuetzt": true,
+   "H3 robust gegenueber der Spezifikation": false,
+   "Robustheit": "Interaktion je Spezifikation: A +0.165 [0.092, 0.237]; B -0.276 [-0.346, -0.207]; C -0.756 [-0.902, -0.610]. Spearman Siedlung gegen Abdeckung: ebird 0.384, inaturalist 0.34, observation_org 0.275. Gestuetzt ist H3 nur, wenn der Aufwand je Plattform kontrolliert wird; ohne diese Kontrolle haengt eBird absolut staerker am Siedlungsanteil, rangbasiert sind beide etwa gleich.",
+   "Steigungen einzeln": {
+    "ebird": -0.085,
+    "inaturalist": 0.0794,
+    "observation_org": 0.007
+   }
+  },
+  "Modellgrenze": "Die Abdeckungsquote ist ein Anteil, bei iNaturalist und Observation.org nahe 0. Die lineare Regression ist dafuer nur eine Naeherung; primaer tragen die rangbasierten Spearman-Tests.",
+  "Binomiale Modelle (Teil 2)": "Log-Odds: H1 Siedlung ohne Aufwand (binomial 1) +4.563 [3.839, 5.286]; H1 Siedlung mit Aufwand (binomial 2) -0.918 [-1.300, -0.537]; H2 unproduktiv ohne Aufwand (binomial 1) +0.969 [0.597, 1.341]; H2 unproduktiv mit Aufwand (binomial 2) +0.301 [0.108, 0.495]; H3 Interaktion mit Aufwand (binomial 3) +1.042 [0.401, 1.682]; H3 Interaktion ohne Aufwand +1.642 [0.720, 2.564]. Gleiche Richtung wie linear: H1 ohne Aufwand ja, H1 mit Aufwand ja, H3 mit Aufwand ja, H3 ohne Aufwand nein.",
+  "Limitation": "Moran's I der Residuen von Modell 2: 0.143 (p = 0.001). Benachbarte Quadrate sind nicht unabhaengig; die p-Werte sind entsprechend vorsichtig zu lesen."
+ }
+}

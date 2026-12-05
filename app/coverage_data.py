@@ -4,7 +4,6 @@ import json
 import os
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 GRID_SIZE = 5000  # Kantenlaenge der Quadrate in Metern (LV95)
@@ -38,11 +37,15 @@ def resolve_data_dir(root):
     return Path(env) if env else Path(root) / "build_out"
 
 
-def load_cells(path):
-    """Analysetabelle laden und auf die Quadrate der Hauptanalyse beschränken."""
-    path = Path(path)
-    cells = pd.read_parquet(path) if path.suffix == ".parquet" else pd.read_csv(path)
-    return cells[cells.in_main_analysis].reset_index(drop=True)
+def load_cell_platform(path):
+    """Serving-Tabelle quadrat_plattform (src/build_serving_tables.py) laden.
+
+    Eine Zeile pro Quadrat der Hauptanalyse und Plattform; die App rechnet nichts neu.
+    """
+    table = pd.read_parquet(path)
+    table["effort_class"] = pd.Categorical(table.effort_class, categories=EFFORT_LABELS,
+                                           ordered=True)
+    return table
 
 
 def load_build_log(path):
@@ -57,53 +60,27 @@ def load_cell_species(path):
     return pd.read_parquet(path) if path.suffix == ".parquet" else pd.read_csv(path)
 
 
-def to_quadrat_plattform(cells):
-    """Langformat der Analysetabelle: eine Zeile pro Quadrat und Plattform.
+def load_new_species(path):
+    """Neu gemeldete Arten aus der iNaturalist-Ingestion oder None, solange sie fehlt.
 
-    Die Zeile «any» (alle Plattformen) nutzt die Gesamtzahl der Meldungen und Beobachter.
+    Erwartete Spalten (Vorschlag für die Ingestion): cell_id, species, first_observed (Datum
+    der ersten Meldung seit 2025), observations (Anzahl Meldungen seit 2025). Gemeint sind Arten
+    mit Brutnachweis im Quadrat, die 2020–2024 auf iNaturalist dort fehlten.
     """
-    parts = []
-    for key in PLATFORMS:
-        parts.append(pd.DataFrame({
-            "cell_id": cells.cell_id,
-            "platform": key,
-            "reference_species": cells.reference_species,
-            "hits": cells[f"hits_{key}"],
-            "coverage": cells[f"coverage_{key}"],
-            "records": cells["records"] if key == "any" else cells[f"records_{key}"],
-            "observers": cells["observers"] if key == "any" else cells[f"observers_{key}"],
-        }))
-    long = pd.concat(parts, ignore_index=True)
-    landuse = cells[["cell_id", "e_min", "n_min", "hectares"]
-                    + [f"share_{c}" for c in LAND_CLASSES]]
-    long = long.merge(landuse, on="cell_id", how="left", validate="many_to_one")
-    long["effort_class"] = effort_class(long, effort_breaks(long))
-    return long
+    return load_cell_species(path)
 
 
-def effort_breaks(quadrat_plattform):
-    """Terzil-Grenzen der Meldungszahl je Plattform, nur Quadrate mit mindestens einer Meldung.
-
-    Platzhalter: Die Schwellen sind noch nicht fachlich begründet.
-    """
-    breaks = {}
-    for key, group in quadrat_plattform.groupby("platform"):
-        records = group.records[group.records > 0]
-        low, high = records.quantile([1 / 3, 2 / 3]).tolist()
-        breaks[key] = (low, high)
-    return breaks
+def new_species_in_cell(new_species, cell_id):
+    """Neu gemeldete Arten eines Quadrats, die jüngste Erstmeldung zuerst."""
+    rows = new_species[new_species.cell_id == cell_id]
+    return rows.sort_values(["first_observed", "species"], ascending=[False, True])
 
 
-def effort_class(quadrat_plattform, breaks):
-    """Aufwandsklasse je Zeile: keine Meldungen, gering, mittel, hoch (je Plattform)."""
-    result = pd.Series(index=quadrat_plattform.index, dtype="object")
-    for key, group in quadrat_plattform.groupby("platform"):
-        low, high = breaks[key]
-        records = group.records
-        result.loc[group.index] = np.select(
-            [records == 0, records <= low, records <= high],
-            EFFORT_LABELS[:3], default=EFFORT_LABELS[3])
-    return pd.Categorical(result, categories=EFFORT_LABELS, ordered=True)
+def effort_breaks(cell_platform):
+    """Obere Grenze der Meldungszahl für «gering» und «mittel» je Plattform (für Beschriftungen)."""
+    top = (cell_platform.groupby(["platform", "effort_class"], observed=True).records.max()
+           .unstack("effort_class"))
+    return {key: (row["gering"], row["mittel"]) for key, row in top.iterrows()}
 
 
 def species_lists(cell_species, cell_id, platform):
