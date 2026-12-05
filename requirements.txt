@@ -1,3 +1,4 @@
+altair==6.3.0
 anyio==4.15.1
 certifi==2026.7.22
 click==8.5.0
@@ -31,6 +32,7 @@ Pygments==2.21.0
 pymdown-extensions==11.0.2
 pyparsing==3.3.3
 pyproj==3.8.0
+pytest==9.2.0
 python-dateutil==2.9.0.post0
 python-multipart==0.0.32
 PyYAML==6.0.3
