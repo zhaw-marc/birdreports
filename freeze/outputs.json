@@ -2,16 +2,16 @@
  "version": "daten-2020-2024-v1",
  "files": {
   "build_out/platform_clean.parquet": {
-   "bytes": 9302549,
-   "sha256": "7aacfe5a787a090b0ae19ab42a6ecb5ad8eaa962b7d9602fa4f8572c1f1389b1"
+   "bytes": 9159267,
+   "sha256": "25af8971d78feba92408ecdf58f2974c0fef4cb9f816271969871ed814dcc81d"
   },
   "build_out/reference_clean.parquet": {
-   "bytes": 703778,
-   "sha256": "4325cd4d7098bc5478f2d7f9dff91c76b467754a3fbe01fa7aa7c6aab04ed43c"
+   "bytes": 696233,
+   "sha256": "eb0ea65e1673fb906cd0dd0ceed7aa51577ae01abfa75c8fbaae99485696825e"
   },
   "build_out/landuse_cells.parquet": {
-   "bytes": 87170,
-   "sha256": "29eb061bd5f4ff4abd4a1343f6b1dc2d21e1be5ea90e5915e1fbf7daafa197b2"
+   "bytes": 85783,
+   "sha256": "b820b146f837377d46c216347b5ffa39b433082b2c92339b01f3139dd9feb0d1"
   },
   "build_out/analysis_cells.parquet": {
    "bytes": 131963,
@@ -30,8 +30,8 @@
    "sha256": "7ee442041cb95385c7a423944e9bbdd5f4d5ca87c435df3c9826994092f622b5"
   },
   "analysis_out/hypothesis_tests.json": {
-   "bytes": 14956,
-   "sha256": "06f5df22a46d5a9b7d84de77f897e21f4bee1a9f2e0312184088ecccca745e96"
+   "bytes": 14982,
+   "sha256": "688e79f0f5bb4d1e66f5b1d02868ec8ffb3e01b32cdd974b73b1d403624165ed"
   }
  },
  "parameters": {
@@ -47,6 +47,7 @@
   "min_hectares": 1000,
   "excluded_uncertainty_m": 7070,
   "min_breeding_year": 2020,
-  "max_uncertainty_inaturalist_m": 2500
+  "max_uncertainty_inaturalist_m": 2500,
+  "include_10km": false
  }
 }

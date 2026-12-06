@@ -80,6 +80,104 @@
     }
    },
    "finished": "2026-12-06T14:53:27+0000"
+  },
+  {
+   "started": "2026-12-06T16:42:05+0000",
+   "python": "3.14.2",
+   "sources": {
+    "platforms": {
+     "status": "present",
+     "key": "0024005-260928105237408",
+     "doi": "10.15468/dl.9qfxn7",
+     "path": "data/0024005-260928105237408.csv",
+     "bytes": 826413319
+    },
+    "reference": {
+     "status": "present",
+     "doi": "10.15468/jujcgr",
+     "path": "data/dwca-soi_aves-v1"
+    },
+    "landuse": {
+     "status": "present",
+     "asset": "ag-b-00.03-37-area-current-csv",
+     "path": "data/ag-b-00"
+    }
+   },
+   "finished": "2026-12-06T16:42:05+0000"
+  },
+  {
+   "started": "2026-12-06T17:03:18+0000",
+   "python": "3.14.2",
+   "sources": {
+    "reference": {
+     "source": "Swiss National Breeding Bird Databank",
+     "doi": "10.15468/jujcgr",
+     "dataset_key": "63f077c9-96a0-49de-b3ea-2aa565ee1098",
+     "version": "1.1",
+     "url": "https://ipt.gbif.ch/archive.do?r=soi_aves&v=1.1",
+     "http_status": 200,
+     "bytes": 5935594,
+     "sha256": "acf273e4cd2016863f5d54dd22c0a14e2521de657b12efb4f7809b1cc4bbf1bb",
+     "extracted": [
+      "eml.xml",
+      "meta.xml",
+      "occurrence.txt"
+     ],
+     "occurrence_sha256": "677cf2f32896e5221f23653b435d49ae0e34f82c34157990489ee5993e13694d",
+     "path": "data/dwca-soi_aves-v1"
+    }
+   },
+   "finished": "2026-12-06T17:03:25+0000"
+  },
+  {
+   "started": "2026-12-06T17:03:52+0000",
+   "python": "3.14.2",
+   "sources": {
+    "platforms": {
+     "status": "present",
+     "key": "0024005-260928105237408",
+     "doi": "10.15468/dl.9qfxn7",
+     "path": "data/0024005-260928105237408.csv",
+     "bytes": 826413319
+    },
+    "reference": {
+     "status": "present",
+     "doi": "10.15468/jujcgr",
+     "version": "1.1",
+     "path": "data/dwca-soi_aves-v1"
+    },
+    "landuse": {
+     "status": "present",
+     "asset": "ag-b-00.03-37-area-current-csv",
+     "path": "data/ag-b-00"
+    }
+   },
+   "finished": "2026-12-06T17:03:52+0000"
+  },
+  {
+   "started": "2026-12-06T17:10:34+0000",
+   "python": "3.14.2",
+   "sources": {
+    "platforms": {
+     "status": "present",
+     "key": "0024005-260928105237408",
+     "doi": "10.15468/dl.9qfxn7",
+     "path": "data/0024005-260928105237408.csv",
+     "bytes": 826413319
+    },
+    "reference": {
+     "status": "present",
+     "doi": "10.15468/jujcgr",
+     "version": "1.1",
+     "path": "data/dwca-soi_aves-v1"
+    },
+    "landuse": {
+     "status": "present",
+     "asset": "ag-b-00.03-37-area-current-csv",
+     "path": "data/ag-b-00"
+    }
+   },
+   "finished": "2026-12-06T17:10:34+0000"
   }
  ]
 }
