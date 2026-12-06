@@ -61,6 +61,22 @@ Inhaltlich beziehen sich die drei Quellen auf:
 2. Referenz: Darwin-Core-Archiv der Brutvogeldatenbank direkt von der Vogelwarte, ohne Jahresfilter. Der Bezug über GBIF mit Jahresfilter wäre ungeeignet, weil `year` dort das letzte Brutjahr bezeichnet. Ablage: `data/dwca-soi_aves-v1/` mit `occurrence.txt`, `meta.xml` und `eml.xml`. Das Archiv umfasst 135'310 Datensätze, davon 129'240 in der Schweiz.
 3. Landnutzung: Arealstatistik «Aktueller Stand» als CSV, Ablage in `data/`.
 
+## Eingefrorener Datenstand 2020–2024
+
+Die Hauptanalyse ist auf dem Stand `daten-2020-2024-v1` eingefroren, damit die Hypothesentests reproduzierbar bleiben. Die Live-Ebene (iNaturalist seit 2025) ändert daran nichts.
+
+| Datei | Inhalt |
+|---|---|
+| `freeze/inputs.json` | SHA-256 der Rohdaten in `data/` und von `mappings/taxon_mapping.csv` |
+| `freeze/outputs.json` | SHA-256 der bereinigten Tabellen, der Analysetabelle, der Serving-Tabellen und der Hypothesentests, dazu die Parameter |
+
+    python src/freeze.py check-inputs    # stimmen die lokalen Rohdaten?
+    python src/freeze.py check-outputs   # ergibt der Neuaufbau denselben Stand?
+
+`run_all.sh` prüft die Rohdaten vor der Bereinigung und bricht bei einer Abweichung ab, das CI prüft nach jedem Lauf die Ergebnisse. Die DuckDB-Datei ist nicht enthalten, weil sie nicht byte-stabil ist; ihr Inhalt steckt in den Parquet-Dateien. `expected_coverage` und `residual` in `cell_platform` sind auf 10 Stellen gerundet, damit die Datei auf jedem Rechner gleich ist. Ein neuer Datenstand bekommt eine neue Version mit eigenem Git-Tag.
+
+Hinweis zu den Namen: Im Vorschlag für Teil 2 heissen die Serving-Tabellen `quadrat_plattform` und `quadrat_art`, im Code `cell_platform` und `cell_species`.
+
 ## Setup
 
 ```
@@ -150,6 +166,7 @@ birdreports/
 ├── Dockerfile, docker-compose.yml
 ├── src/
 │   ├── download_data.py         # Bezug der drei Rohquellen mit Protokoll
+│   ├── freeze.py                # Pruefsummen des eingefrorenen Datenstands
 │   ├── storage_test.py          # Storage-Evaluation DuckDB gegen SQLite
 │   ├── profile_data.py          # initiale Analyse der Datengrundlage (misst nur)
 │   ├── build_analysis_table.py  # Bereinigung und Analysetabelle pro Quadrat
@@ -165,6 +182,7 @@ birdreports/
 ├── analysis_out/                # Ergebnisse der Hypothesentests (Hauptanalyse)
 ├── build_out_sens_*/            # Sensitivitätsläufe: alle Nachweise, iNaturalist bis 5'000 m
 ├── analysis_out_sens_*/         # Testergebnisse der Sensitivitätsläufe
+├── freeze/                      # inputs.json, outputs.json
 └── data/                        # lokal, nicht versioniert
 ```
 
