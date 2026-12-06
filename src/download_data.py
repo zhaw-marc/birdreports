@@ -12,7 +12,10 @@ Quellen und Zielpfade:
               1'595'325 Datensaetze), DOI 10.15468/dl.9qfxn7
               -> data/0024005-260928105237408.csv
   reference   Darwin-Core-Archiv der Brutvogeldatenbank vom IPT der Vogelwarte,
-              DOI des Datensatzes 10.15468/jujcgr
+              DOI des Datensatzes 10.15468/jujcgr, fest Version 1.1 (135'310 Datensaetze);
+              occurrence.txt wird gegen die SHA-256-Pruefsumme dieser Version geprueft.
+              Das IPT liefert ohne Versionsangabe die neueste Fassung (seit Dezember 2026
+              v1.2 mit rund 10 Mio. Zeilen), die nicht zu den Ergebnissen passt.
               -> data/dwca-soi_aves-v1/{occurrence.txt, meta.xml, eml.xml}
   landuse     Arealstatistik "Aktueller Stand" des BFS, Asset ag-b-00.03-37-area-current-csv
               -> data/ag-b-00/
@@ -55,6 +58,8 @@ DOWNLOAD_KEY = "0024005-260928105237408"
 DOWNLOAD_DOI = "10.15468/dl.9qfxn7"
 REFERENCE_DATASET = "63f077c9-96a0-49de-b3ea-2aa565ee1098"
 REFERENCE_DOI = "10.15468/jujcgr"
+REFERENCE_VERSION = "1.1"
+REFERENCE_SHA256 = "677cf2f32896e5221f23653b435d49ae0e34f82c34157990489ee5993e13694d"
 BFS_ASSET_URL = "https://dam-api.bfs.admin.ch/hub/api/dam/assets/32376220/appendix"
 BFS_ASSET_ID = "ag-b-00.03-37-area-current-csv"
 BFS_LANDING = "https://www.bfs.admin.ch/asset/de/ag-b-00.03-37-area-current-csv"
@@ -204,21 +209,39 @@ def search_api(target: Path):
 
 
 # ---------------- Quelle 2: Referenz der Vogelwarte ----------------
+def check_reference(occurrence):
+    """Bricht ab, wenn occurrence.txt nicht die festgelegte Version ist."""
+    digest = hashlib.sha256()
+    with open(occurrence, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            digest.update(chunk)
+    if digest.hexdigest() != REFERENCE_SHA256:
+        raise SystemExit(
+            f"{occurrence} ist nicht Version {REFERENCE_VERSION} der Brutvogeldatenbank "
+            f"(SHA-256 {digest.hexdigest()[:12]}..., erwartet {REFERENCE_SHA256[:12]}...). "
+            "Ordner loeschen und neu laden: python src/download_data.py --only reference --force")
+    return digest.hexdigest()
+
+
 def reference(data_dir: Path, force: bool):
     folder = data_dir / "dwca-soi_aves-v1"
     if (folder / "occurrence.txt").exists() and not force:
-        return {"status": "present", "doi": REFERENCE_DOI, "path": str(folder)}
+        check_reference(folder / "occurrence.txt")
+        return {"status": "present", "doi": REFERENCE_DOI, "version": REFERENCE_VERSION,
+                "path": str(folder)}
 
     endpoints = fetch_json(f"{GBIF_API}/dataset/{REFERENCE_DATASET}/endpoint")
     archives = [e["url"] for e in endpoints if e.get("type") == "DWC_ARCHIVE"]
     if not archives:
         raise SystemExit("Kein DWC_ARCHIVE-Endpunkt im Datensatz der Vogelwarte gefunden.")
+    url = f"{archives[0]}&v={REFERENCE_VERSION}"     # feste Version statt der neuesten
     entry = {"source": "Swiss National Breeding Bird Databank", "doi": REFERENCE_DOI,
-             "dataset_key": REFERENCE_DATASET, "url": archives[0]}
-    print(f"Darwin-Core-Archiv der Vogelwarte: {archives[0]}")
+             "dataset_key": REFERENCE_DATASET, "version": REFERENCE_VERSION, "url": url}
+    print(f"Darwin-Core-Archiv der Vogelwarte: {url}")
     zip_path = data_dir / "dwca-soi_aves-v1.zip"
-    entry.update(download_file(archives[0], zip_path))
+    entry.update(download_file(url, zip_path))
     entry["extracted"] = extract(zip_path, folder)
+    entry["occurrence_sha256"] = check_reference(folder / "occurrence.txt")
     entry["path"] = str(folder)
     return entry
 
