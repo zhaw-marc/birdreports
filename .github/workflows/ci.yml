@@ -26,6 +26,10 @@ jobs:
       # neu erzeugen lassen (Zeilenzahlen, Dispersion, markierte Quadrate).
       - name: Serving-Tabellen unveraendert
         run: git diff --exit-code -- build_out/serving_log.json
+      # Eingefrorener Datenstand 2020-2024: Analyse- und Serving-Tabellen sowie die
+      # Hypothesentests muessen byte-gleich zu freeze/outputs.json sein.
+      - name: Eingefrorener Datenstand unveraendert
+        run: python src/freeze.py check-outputs
 
   image:
     needs: pipeline
