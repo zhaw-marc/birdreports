@@ -95,10 +95,10 @@ docker compose up --build               # als Container, http://localhost:8080
 |---|---|---|
 | Live-Ingestion | `src/ingest_inaturalist.py` | iNaturalist-API (Schweiz, Vögel, Forschungsqualität, April–Juli seit 2025); inkrementell über `updated_since` mit Upsert über die Beobachtungs-ID, `--full` als Vollabgleich; 1 Anfrage/s, Retry bei 429/5xx; schreibt `build_out/inat_new_species.parquet` und `inat_log.json` |
 | Snapshot | `src/publish_snapshot.py` | kopiert die Serving-Tabellen nach `snapshots/<Zeit>/` mit Prüfsummen und schaltet `snapshots/current` atomar um, erst nach bestandenen Prüfungen und Tests (letzter Schritt in `run_all.sh`) |
-| CI | `.github/workflows/ci.yml` | bei jedem Push: `run_all.sh --analysis-only` auf frischem Klon, Vergleich der Serving-Tabellen, Image-Build und Startprobe |
+| CI/CD | `.github/workflows/ci.yml` | bei jedem Push: `run_all.sh --analysis-only` auf frischem Klon, Vergleich der Serving-Tabellen, Image-Build und Startprobe; bei Push auf `main` danach automatisches Deployment auf Cloud Run |
 | Container | `Dockerfile`, `docker-compose.yml` | nur App und Serving-Tabellen im Image (keine Beobachter-Hashes); Healthcheck und Neustart |
 | Skalierung | `docker-compose.scale.yml`, `deploy/nginx.conf`, `loadtest/loadtest.py` | mehrere Replikas hinter nginx mit Sticky Sessions; Lasttest |
-| Deployment | `deploy/cloudrun.sh` | Cloud Run in europe-west6, 1 vCPU / 1 GiB, 0 bis 3 Instanzen, Session-Affinität |
+| Deployment | `deploy/setup_gcp.sh`, `deploy/cloudrun.sh` | einmalige Einrichtung (APIs, Artifact Registry, Service-Konto, Workload Identity Federation nur für `main`); Cloud Run in europe-west6, 1 vCPU / 1 GiB, 0 bis 3 Instanzen, Session-Affinität, standardmässig nicht öffentlich |
 
 Die Live-Ebene ist von der Analyse getrennt: Sie ändert weder `analysis_cells` noch die Hypothesentests. Der Abruf läuft per Timer (z. B. cron oder Cloud Scheduler) und danach `./run_all.sh --analysis-only`, das die App nur nach bestandenen Tests auf den neuen Stand umschaltet.
 
@@ -123,7 +123,8 @@ Keine Sitzung schlug fehl. Mit einer Replika wächst die Zeit etwa linear mit de
 ```
 python src/ingest_inaturalist.py         # inkrementell (beim ersten Mal voll)
 python src/ingest_inaturalist.py --full  # Vollabgleich
-./deploy/cloudrun.sh                     # Deployment auf Cloud Run
+./deploy/setup_gcp.sh                    # einmalig: GCP für das automatische Deployment einrichten
+./deploy/cloudrun.sh                     # Deployment von Hand (sonst automatisch bei Push auf main)
 ```
 
 ## Struktur
