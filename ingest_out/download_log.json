@@ -23,6 +23,63 @@
     }
    },
    "finished": "2026-10-18T12:10:13+0200"
+  },
+  {
+   "started": "2026-12-06T14:40:46+0000",
+   "python": "3.14.2",
+   "sources": {
+    "platforms": {
+     "source": "GBIF Occurrence Download",
+     "key": "0024005-260928105237408",
+     "doi": "10.15468/dl.9qfxn7",
+     "download_status": "SUCCEEDED",
+     "created": "2026-10-13T12:27:45.476+00:00",
+     "records": 1595325,
+     "license": "http://creativecommons.org/licenses/by-nc/4.0/legalcode",
+     "format": "SIMPLE_CSV",
+     "url": "https://api.gbif.org/v1/occurrence/download/request/0024005-260928105237408.zip",
+     "http_status": 200,
+     "bytes": 174987383,
+     "sha256": "f4e00ab624555343aa7993e8dd1cd0e752b419d4337544ae162603fff56e1f52",
+     "origin": "download",
+     "path": "data/0024005-260928105237408.csv",
+     "extracted": [
+      "0024005-260928105237408.csv"
+     ]
+    },
+    "reference": {
+     "source": "Swiss National Breeding Bird Databank",
+     "doi": "10.15468/jujcgr",
+     "dataset_key": "63f077c9-96a0-49de-b3ea-2aa565ee1098",
+     "url": "https://ipt.gbif.ch/archive.do?r=soi_aves",
+     "http_status": 200,
+     "bytes": 605926017,
+     "sha256": "bf4884dd3093dc89caa038eb38a2b0d7fd471f0e1ebfc8b0ce564f8ebc0c3530",
+     "extracted": [
+      "eml.xml",
+      "meta.xml",
+      "occurrence.txt"
+     ],
+     "path": "data/dwca-soi_aves-v1"
+    },
+    "landuse": {
+     "source": "Arealstatistik BFS, Aktueller Stand",
+     "url": "https://dam-api.bfs.admin.ch/hub/api/dam/assets/32376220/appendix",
+     "landing_page": "https://www.bfs.admin.ch/asset/de/ag-b-00.03-37-area-current-csv",
+     "asset": "ag-b-00.03-37-area-current-csv",
+     "http_status": 200,
+     "bytes": 30987278,
+     "sha256": "9926de7ff034e86315ee203574f08ee1a58ef26014e0b7e002178d6a909a591a",
+     "extracted": [
+      "ag-b-00.03-37-area-current-csv.csv",
+      "be-b-00.03-37-area-var-v01.xlsx",
+      "be-de-00.03-37-area-dat-v01.pdf",
+      "be-f-00.03-37-area-dat-v01.pdf"
+     ],
+     "path": "data/ag-b-00"
+    }
+   },
+   "finished": "2026-12-06T14:53:27+0000"
   }
  ]
 }

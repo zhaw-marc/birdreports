@@ -1,0 +1,21 @@
+{
+ "version": "daten-2020-2024-v1",
+ "files": {
+  "data/0024005-260928105237408.csv": {
+   "bytes": 826413319,
+   "sha256": "ebaf5119746c4db71d954d7679edffb1254241b7bba32c0672bfec57ff4fb4bb"
+  },
+  "data/dwca-soi_aves-v1/occurrence.txt": {
+   "bytes": 10824250035,
+   "sha256": "e7acbda33a8965dfac35621ae34c3547b9169fcfeff9f649346c061e8182536e"
+  },
+  "data/ag-b-00/ag-b-00.03-37-area-current-csv.csv": {
+   "bytes": 291312693,
+   "sha256": "b47d9a4c03143a806ac533b33e9f8f637f758330399b59a58160a1446b628b90"
+  },
+  "mappings/taxon_mapping.csv": {
+   "bytes": 1509,
+   "sha256": "2970b91c6a2cb9d621f7c2a674ab69dfdad8853b18ac11e482a9e20686096933"
+  }
+ }
+}
