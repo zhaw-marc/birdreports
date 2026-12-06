@@ -80,6 +80,8 @@ marimo run  notebooks/birdreports.py    # nur lesen
 
 ## App «Abdeckungs-Explorer» (Teil 2)
 
+**Live:** https://birdreports-b566pu3mka-oa.a.run.app (Cloud Run, Zürich; wird bei jedem Push auf `main` automatisch neu deployt, erster Aufruf nach Pause mit Kaltstart von einigen Sekunden)
+
 Die marimo-App `app/coverage_explorer.py` zeigt pro 5-km-Quadrat, welcher Anteil der Brutvogelarten auf eBird, iNaturalist, Observation.org oder allen Plattformen gemeldet wurde, wahlweise auch den Meldeaufwand. Nach einem Klick auf ein Quadrat folgen Kennzahlen, Plattformvergleich, Landnutzung, die Einordnung gegenüber allen Quadraten sowie die gemeldeten und fehlenden Arten. Die App liest nur `analysis_cells.parquet`, `cell_species.parquet` und `build_log.json` aus `build_out/` (oder aus `BIRDREPORTS_DATA`).
 
 ```
