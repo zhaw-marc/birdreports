@@ -1,0 +1,40 @@
+/* Abstand zwischen den einzelnen Elementen */
+.markdown {
+    margin-bottom: 0rem;
+}
+
+/* Fliesstext (marimo setzt Absätze teils als p, teils als span.paragraph) */
+.markdown p,
+.markdown span.paragraph {
+    margin-top: 0.2rem;
+    margin-bottom: 0.7rem;
+    line-height: 1.5;
+}
+
+/* Haupttitel */
+.markdown h1 {
+    margin-top: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+/* Zwischentitel (h3 wie h2, weil die Einleitung mit ### arbeitet) */
+.markdown h2,
+.markdown h3 {
+    margin-top: 1.2rem;
+    margin-bottom: 0.5rem;
+}
+
+/* Listen */
+.markdown ul,
+.markdown ol {
+    margin-top: 0.2rem;
+    margin-bottom: 0.5rem;
+    padding-left: 1.5rem;
+}
+
+.markdown li {
+    margin-bottom: 0.3rem;
+}
+
+/* Der Abstand zwischen untereinander stehenden Elementen (.stVerticalBlock in Streamlit)
+   steht in marimo nicht hier, sondern als gap=0.6 bei mo.vstack in coverage_explorer.py. */

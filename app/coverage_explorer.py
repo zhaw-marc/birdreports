@@ -14,7 +14,8 @@ Datenordner: Umgebungsvariable BIRDREPORTS_DATA, sonst build_out/. Benoetigt alt
 """
 import marimo
 
-app = marimo.App(width="medium", app_title="Abdeckungs-Explorer")
+app = marimo.App(width="medium", app_title="Abdeckungs-Explorer",
+                 css_file="coverage_explorer.css")
 
 
 @app.cell
@@ -57,9 +58,11 @@ def _(cd, mo, quadrat_plattform, set_cell):
     platform = mo.ui.dropdown(
         options={label: key for key, label in cd.PLATFORMS.items()},
         value=cd.PLATFORMS["any"], label="Plattform: ")
-    view = mo.ui.radio(options={"Abdeckungsquote": "coverage", "Meldeaufwand": "records",
-                                "Abweichung von der Erwartung": "residual"},
-                       value="Abdeckungsquote", inline=True, label="Karte: ")
+    # Dropdown statt Radio-Reihe: Die Radio-Reihe bricht nicht um und wuerde auf dem Handy
+    # ueber den Rand laufen.
+    view = mo.ui.dropdown(options={"Abdeckungsquote": "coverage", "Meldeaufwand": "records",
+                                   "Abweichung von der Erwartung": "residual"},
+                          value="Abdeckungsquote", label="Karte: ")
     _unique = quadrat_plattform.drop_duplicates("cell_id").sort_values("cell_id")
     quadrat_search = mo.ui.dropdown(
         options={cd.cell_label(r.e_min, r.n_min): int(r.cell_id) for r in _unique.itertuples()},
@@ -68,48 +71,51 @@ def _(cd, mo, quadrat_plattform, set_cell):
 
 
 @app.cell
-def _(build_log, cd, mo, platform, quadrat_plattform, quadrat_search, view):
+def _(cd, mo, platform, quadrat_plattform, quadrat_search, view):
     _n_cells = cd.fmt_int(quadrat_plattform.cell_id.nunique())
     mo.vstack([
         mo.md(f"""
         # Abdeckungs-Explorer
 
-        **Wie verlässlich bilden Citizen-Science-Plattformen die Brutverbreitung der Vögel in der Schweiz ab?**
-        Der Explorer vergleicht dafür die
-        Meldungen von eBird, iNaturalist und Observation.org mit der Schweizerischen
-        Brutvogeldatenbank der Vogelwarte Sempach, quadratweise für {_n_cells} Quadrate von
-        5 × 5 km.
+        ### Wie gut bilden Citizen-Science-Plattformen die Brutvogelverbreitung der Schweiz ab?
 
-        **Abdeckungsquote.** Sie gibt an, welcher Anteil der Brutvogelarten eines Quadrats
-        (Referenz: Brutnachweise mit letztem Brutjahr ab 2020) auf der gewählten Plattform in der
-        Brutzeit (April bis Juli 2020–2024) gemeldet wurde. Die Farbskala reicht von 0 %
-        (dunkelviolett) bis 100 % (gelb).
+        Der Abdeckungs-Explorer vergleicht die Brutvogelmeldungen von eBird, iNaturalist und
+        Observation.org mit der Schweizerischen Brutvogeldatenbank der Vogelwarte Sempach.
+        Untersucht werden {_n_cells} Quadrate mit einer Fläche von jeweils 5 × 5 km.
 
-        **Meldeaufwand beachten.** Die Quote hängt stark davon ab, wie intensiv ein Quadrat
-        beobachtet wird: Über alle Quadrate und Plattformen zusammen korrelieren Meldungen und
-        Quote mit ρ = 0,93 (Spearman). In wenig beobachteten Quadraten zeigt eine tiefe Quote
-        daher eher fehlenden Aufwand als eine schwache Plattform. Die Detailansicht weist den
-        Aufwand je Quadrat aus.
+        ### Was zeigt die Abdeckung?
 
-        **Vorgehen**
-        1. Plattform wählen; die Karte zeigt wahlweise die Abdeckungsquote, den
-           Meldeaufwand (Anzahl Meldungen, logarithmische Skala) oder die Abweichung von der
-           Quote, die bei diesem Aufwand zu erwarten wäre (rot: weniger Arten als erwartet).
-        2. Quadrat auf der Karte anklicken oder über die Koordinaten suchen (LV95, Südwest-Ecke).
-        3. Unter der Karte erscheinen Kennzahlen, Plattformvergleich, Landnutzung sowie die
-           gemeldeten und fehlenden Brutvogelarten.
+        Die Abdeckungsquote gibt an, welcher Anteil der bekannten Brutvogelarten eines Quadrats
+        während der Brutzeit (April–Juli 2020–2024) auf der jeweiligen Plattform gemeldet wurde.
 
-        <small>Datenstand: Bereinigung vom {build_log["started"][:10]}, Meldungen
-        {build_log["parameters"]["years"][0]}–{build_log["parameters"]["years"][1]}
-        (eingefroren). Details unten unter «Hinweise».</small>
+        **Wichtig: Der Meldeaufwand beeinflusst die Abdeckung.**
+
+        Eine geringe Abdeckung bedeutet nicht zwangsläufig, dass eine Plattform schlecht
+        abschneidet. Weniger Beobachtungen können schlicht auf einen geringeren Meldeaufwand
+        zurückzuführen sein. Über alle Quadrate und Plattformen besteht eine starke Korrelation
+        zwischen Meldeaufwand und Abdeckung (Spearman ρ = 0,93).
+
+        Über die Detailansicht lassen sich die Beobachtungsintensität und die Ergebnisse
+        einzelner Quadrate genauer untersuchen.
+
+        ### Wie funktioniert der Explorer?
+
+        1. Plattform und Darstellung wählen
+        2. Quadrat auswählen
+        3. Ergebnisse erkunden
         """),
-        mo.hstack([platform, view, quadrat_search], justify="start", gap=2),
-    ])
+        # wrap=True: Auf schmalen Bildschirmen rutschen die Auswahlfelder untereinander
+        mo.hstack([platform, view, quadrat_search], justify="start", gap=1.5, wrap=True),
+    ], gap=0.6)
     return
 
 
 @app.cell
 def _(alt, cd, get_cell, mo, platform, quadrat_plattform, view):
+    # Kartengrösse: True = die Karte passt sich der Bildschirmbreite an (Handy, iPad, Laptop).
+    # Zeigt die Karte nur eine leere Fläche oder verzerrte Quadrate, hier auf False setzen:
+    # Dann gilt wieder die feste Breite von 720 Pixeln (auf dem Handy seitlich scrollbar).
+    _responsive_map = True
     _selected = get_cell()
     _data = quadrat_plattform[quadrat_plattform.platform == platform.value].copy()
     # Gewähltes Quadrat zuletzt zeichnen, damit sein Rahmen nicht verdeckt wird
@@ -118,22 +124,50 @@ def _(alt, cd, get_cell, mo, platform, quadrat_plattform, view):
     _data["label"] = [cd.cell_label(e, n) for e, n in zip(_data.e_min, _data.n_min)]
     _data["e_max"] = _data.e_min + cd.GRID_SIZE
     _data["n_max"] = _data.n_min + cd.GRID_SIZE
-    # Seitenverhältnis wie in der Schweiz, damit die Quadrate quadratisch bleiben
-    _width = 720
-    _height = round(_width * (_data.n_max.max() - _data.n_min.min())
-                    / (_data.e_max.max() - _data.e_min.min()))
+    # Ausdehnung der Quadrate (LV95, in Metern)
+    _e0, _e1 = float(_data.e_min.min()), float(_data.e_max.max())
+    _n0, _n1 = float(_data.n_min.min()), float(_data.n_max.max())
+    _width = 720   # Entwurfsbreite: bei dieser Breite ist die Karte genau so hoch wie unten berechnet
+    if _responsive_map:
+        # Die Breite folgt dem Bildschirm (width="container"). Damit die 5-km-Quadrate trotzdem
+        # quadratisch bleiben, berechnet der Browser den Kartenausschnitt aus der aktuellen Breite
+        # und Höhe (Vega-Variablen width und height): gleicher Massstab in x und y, Karte
+        # waagrecht zentriert und oben ausgerichtet.
+        _pad = cd.GRID_SIZE / 2
+        _de, _dn = (_e1 - _e0) + 2 * _pad, (_n1 - _n0) + 2 * _pad
+        _ce, _n_top = (_e0 + _e1) / 2, _n1 + _pad
+        _half_x = f"max({_de / 2:.1f}, width / max(height, 1) * {_dn / 2:.1f})"
+        _two_half_y = f"max({_dn:.1f}, height / max(width, 1) * {_de:.1f})"
+        _x_scale = alt.Scale(domain=[{"expr": f"{_ce:.1f} - {_half_x}"},
+                                     {"expr": f"{_ce:.1f} + {_half_x}"}], nice=False, zero=False)
+        _y_scale = alt.Scale(domain=[{"expr": f"{_n_top:.1f} - {_two_half_y}"},
+                                     {"expr": f"{_n_top:.1f}"}], nice=False, zero=False)
+        _height = round(_width * _dn / _de)
+        # fit-x: Nur die Breite passt sich an. Die Höhe bleibt, wie berechnet, und die Legende
+        # kommt darunter dazu.
+        _size = {"width": "container", "height": _height,
+                 "autosize": {"type": "fit-x", "contains": "padding"}}
+        # Legende unten: Rechts nimmt sie auf dem Handy zu viel Breite weg.
+        _legend = {"orient": "bottom", "direction": "horizontal"}
+    else:
+        # Seitenverhältnis wie in der Schweiz, damit die Quadrate quadratisch bleiben
+        _x_scale = alt.Scale(zero=False)
+        _y_scale = alt.Scale(zero=False)
+        _height = round(_width * (_n1 - _n0) / (_e1 - _e0))
+        _size = {"width": _width, "height": _height}
+        _legend = {}
     if view.value == "coverage":
         _color = alt.Color("coverage:Q", scale=alt.Scale(scheme="viridis", domain=[0, 1]),
-                           legend=alt.Legend(title="Abdeckungsquote", format="%"))
+                           legend=alt.Legend(title="Abdeckungsquote", format="%", **_legend))
     elif view.value == "records":
         # symlog statt log, weil Quadrate ohne Meldungen (0) vorkommen
         _color = alt.Color("records:Q", scale=alt.Scale(type="symlog", scheme="viridis"),
-                           legend=alt.Legend(title="Meldungen"))
+                           legend=alt.Legend(title="Meldungen", **_legend))
     else:
         # standardisierter Rest aus dem Aufwandsmodell (src/build_serving_tables.py)
         _color = alt.Color("residual:Q",
                            scale=alt.Scale(scheme="redblue", domain=[-4, 4], clamp=True),
-                           legend=alt.Legend(title="Abweichung (σ)"))
+                           legend=alt.Legend(title="Abweichung (σ)", **_legend))
     _highlight = alt.when(alt.datum.selected)
     _chart = (
         alt.Chart(_data[["cell_id", "label", "e_min", "e_max", "n_min", "n_max", "coverage",
@@ -141,9 +175,9 @@ def _(alt, cd, get_cell, mo, platform, quadrat_plattform, view):
                          "effort_class", "selected"]])
         .mark_rect()
         .encode(
-            x=alt.X("e_min:Q", scale=alt.Scale(zero=False), axis=None),
+            x=alt.X("e_min:Q", scale=_x_scale, axis=None),
             x2="e_max",
-            y=alt.Y("n_min:Q", scale=alt.Scale(zero=False), axis=None),
+            y=alt.Y("n_min:Q", scale=_y_scale, axis=None),
             y2="n_max",
             color=_color,
             stroke=_highlight.then(alt.value("#e4002b")).otherwise(alt.value("white")),
@@ -156,14 +190,17 @@ def _(alt, cd, get_cell, mo, platform, quadrat_plattform, view):
                      alt.Tooltip("records:Q", title="Meldungen"),
                      alt.Tooltip("effort_class:N", title="Aufwand")],
         )
-        .properties(width=_width, height=_height)
+        .properties(**_size)
     )
     # Die Auswahl macht marimo selbst (chart_selection="point"). Ein eigener
     # alt.selection_point im Chart wuerde das abschalten: mo.ui.altair_chart setzt
     # chart_selection auf False, sobald das Diagramm schon einen Auswahlparameter hat,
     # und dann kommt kein Klick mehr im Python-Code an.
     map_chart = mo.ui.altair_chart(_chart, chart_selection="point", legend_selection=False)
-    map_chart
+    # Bei fester Breite (Fallback) seitlich scrollbar, statt die ganze Seite zu verbreitern
+    _shown = map_chart if _responsive_map else map_chart.style(
+        {"max-width": "100%", "overflow-x": "auto"})
+    _shown
     return (map_chart,)
 
 
@@ -191,6 +228,20 @@ def _(alt, cd, cell_species, effort_breaks, get_cell, inat_log, mo, new_species,
     _name = cd.PLATFORMS[platform.value]
     _low, _high = effort_breaks[platform.value]
 
+    # --- Layout-Helfer für verschiedene Bildschirmgrössen
+    def _grid(*items, min_px=340):
+        # Spalten nebeneinander, solange jede mindestens min_px breit sein kann.
+        # Auf schmalen Bildschirmen (Handy) stehen sie untereinander.
+        _cells = "".join(f'<div style="min-width:0">{_item}</div>' for _item in items)
+        return mo.Html(
+            '<div style="display:grid; align-items:start; gap:1.5rem; '
+            f'grid-template-columns:repeat(auto-fit, minmax(min({min_px}px, 100%), 1fr))">'
+            f'{_cells}</div>')
+
+    def _scroll(item):
+        # Breite Tabellen scrollen in ihrem Kasten, statt die Seite zu verbreitern.
+        return item.style({"max-width": "100%", "overflow-x": "auto"})
+
     # --- Übersicht: Kennzahlen, Verlaesslichkeit, Plattformvergleich, Landnutzung
     _stats = mo.hstack([
         mo.stat(value=f"{_row.coverage:.0%}", label=f"Abdeckungsquote {_name}",
@@ -199,7 +250,7 @@ def _(alt, cd, cell_species, effort_breaks, get_cell, inat_log, mo, new_species,
         mo.stat(value=cd.fmt_int(_row.records), label="Meldungen (April–Juli 2020–2024)",
                 caption=f"{cd.fmt_int(_row.observers)} Beobachter, Aufwand: {_row.effort_class}",
                 bordered=True),
-    ], justify="start", gap=1)
+    ], justify="start", gap=1, wrap=True)
 
     # Verlässlichkeit: Aufwand und Vergleich mit der Quote, die bei diesem Aufwand zu erwarten ist
     # (binomiales Aufwandsmodell je Plattform, src/build_serving_tables.py)
@@ -246,7 +297,7 @@ def _(alt, cd, cell_species, effort_breaks, get_cell, inat_log, mo, new_species,
         alt.Chart(_land).mark_bar()
         .encode(x=alt.X("Anteil:Q", axis=alt.Axis(format="%"), scale=alt.Scale(domain=[0, 1])),
                 y=alt.Y("Klasse:N", sort=None, title=None))
-        .properties(width=360, height=120))
+        .properties(width="container", height=120))
 
     # Einordnung: Wo liegt das Quadrat unter allen Quadraten (Aufwand gegen Quote)?
     _all = quadrat_plattform[quadrat_plattform.platform == platform.value][
@@ -262,20 +313,20 @@ def _(alt, cd, cell_species, effort_breaks, get_cell, inat_log, mo, new_species,
         _base.transform_filter("!datum.Quadrat").mark_circle(size=12, opacity=0.35, color="#888")
         + _base.transform_filter("datum.Quadrat").mark_point(
             size=160, filled=True, color="#e4002b", stroke="black", strokeWidth=1)
-    ).properties(width=360, height=220)
+    ).properties(width="container", height=220)
 
     _overview = mo.vstack([
         _stats, _reliability,
-        mo.md("**Plattformen im Vergleich**"), mo.ui.table(_compare, selection=None),
-        mo.hstack([
+        mo.md("**Plattformen im Vergleich**"), _scroll(mo.ui.table(_compare, selection=None)),
+        _grid(
             mo.vstack([mo.md("**Landnutzung (Arealstatistik, 4 Klassen)**"), _land_chart]),
             mo.vstack([mo.md(f"**Einordnung: Aufwand und Quote aller Quadrate ({_name})**"),
                        _context_chart,
                        mo.md("<small>Rot: dieses Quadrat. Liegt es weit unter Quadraten mit "
                              "ähnlich vielen Meldungen, fehlen hier auffallend viele Arten."
                              "</small>")]),
-        ], justify="start", align="start", gap=2),
-    ])
+        ),
+    ], gap=0.6)
 
     # --- Arten: gemeldete und fehlende Brutvogelarten
     if cell_species is None:
@@ -290,16 +341,16 @@ def _(alt, cd, cell_species, effort_breaks, get_cell, inat_log, mo, new_species,
             mo.md(f"Brutvogelarten mit Nachweis ab {int(cell_species.last_breeding_year.min())} "
                   f"in diesem Quadrat, aufgeteilt nach Meldung auf {_name} in der Brutzeit "
                   f"2020–2024. Wissenschaftliche Namen nach Catalogue of Life."),
-            mo.hstack([
+            _grid(
                 mo.vstack([mo.md(f"**Fehlen auf {_name} ({len(_missing)})**"),
-                           mo.ui.table(_missing[list(_columns)].rename(columns=_columns),
-                                       selection=None, page_size=10)]),
+                           _scroll(mo.ui.table(_missing[list(_columns)].rename(columns=_columns),
+                                               selection=None, page_size=10))]),
                 mo.vstack([mo.md(f"**Gemeldet auf {_name} ({len(_reported)})**"),
-                           mo.ui.table(_reported[list(_reported_columns)]
-                                       .rename(columns=_reported_columns),
-                                       selection=None, page_size=10)]),
-            ], justify="start", align="start", gap=2),
-        ])
+                           _scroll(mo.ui.table(_reported[list(_reported_columns)]
+                                               .rename(columns=_reported_columns),
+                                               selection=None, page_size=10))]),
+            ),
+        ], gap=0.6)
 
     # --- Neu seit 2025: eigene Ebene aus der iNaturalist-Ingestion, nicht Teil der Analyse
     if new_species is None:
@@ -318,14 +369,14 @@ def _(alt, cd, cell_species, effort_breaks, get_cell, inat_log, mo, new_species,
                 + (f" Stand des Abrufs: {inat_log['started'][:10]}, jüngste Meldung "
                    f"{inat_log['latest_observation']}." if inat_log else "")), kind="neutral"),
             mo.md(f"**Neu auf iNaturalist ({len(_new_rows)})**"),
-            mo.ui.table(_new_rows[list(_new_columns)].rename(columns=_new_columns),
-                        selection=None, page_size=10),
-        ])
+            _scroll(mo.ui.table(_new_rows[list(_new_columns)].rename(columns=_new_columns),
+                                selection=None, page_size=10)),
+        ], gap=0.6)
 
     mo.vstack([
         mo.md(f"## Quadrat {cd.cell_label(_row.e_min, _row.n_min)} (LV95, Südwest-Ecke)"),
         mo.ui.tabs({"Übersicht": _overview, "Arten": _species, "Neu seit 2025": _new}),
-    ])
+    ], gap=0.6)
     return
 
 
@@ -359,7 +410,7 @@ def _(build_log, cd, mo):
         - Der Aufwand ist ein Ersatzmass (Meldungen und Beobachter, keine Checklisten).
         - Die Referenz liegt nur auf 5 km vor; innerhalb eines Quadrats ist keine Aussage möglich.
         - Die Landnutzung stammt aus den Erhebungen 2013–2020.
-        """),
+        """).style({"max-width": "100%", "overflow-x": "auto"}),
     })
     return
 

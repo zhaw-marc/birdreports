@@ -15,7 +15,7 @@ RUN pip install -r /srv/requirements.txt
 
 # Nur die App und die Serving-Tabellen. platform_clean.parquet (gehashte Beobachter)
 # und die DuckDB bleiben draussen: Im Betrieb liegen nur aggregierte Zahlen.
-COPY app/coverage_data.py app/coverage_explorer.py /srv/app/
+COPY app/coverage_data.py app/coverage_explorer.py app/coverage_explorer.css /srv/app/
 # Welche Dateien aus build_out/ ins Image kommen, regelt .dockerignore (Live-Ebene optional).
 COPY build_out/ /data/
 

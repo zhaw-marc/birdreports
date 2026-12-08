@@ -3,6 +3,7 @@
 !app/requirements.txt
 !app/coverage_data.py
 !app/coverage_explorer.py
+!app/coverage_explorer.css
 !build_out/cell_platform.parquet
 !build_out/cell_species.parquet
 !build_out/inat_new_species.parquet
