@@ -111,6 +111,86 @@ docker compose up --build               # als Container, http://localhost:8080
 
 ## Betrieb (Teil 2)
 
+Der zweite Graph setzt bei der Analysetabelle aus Teil 1 auf und zeigt Serving, Live-Ebene und Deployment. Gestrichelte Kanten laufen nur nach bestandenen Prüfungen.
+
+```mermaid
+flowchart TB
+    subgraph T1["Teil 1 (eingefroren, Stand daten-2020-2024-v1)"]
+        A1[("build_out/analysis_cells.parquet<br/>1'614 Quadrate der Hauptanalyse")]
+        A2[("build_out/platform_clean.parquet<br/>mit Beobachter-Hashes")]
+        A3["freeze/inputs.json, outputs.json<br/>src/freeze.py prueft SHA-256"]
+    end
+
+    subgraph LIVE["Live-Ebene (unbounded, getrennt von der Analyse)"]
+        L1["src/ingest_inaturalist.py<br/>iNaturalist-API, CH, Aves, Forschungsqualitaet,<br/>April-Juli seit 2025"]
+        L2["inkrementell ueber updated_since,<br/>Upsert ueber Beobachtungs-ID,<br/>1 Anfrage/s, Retry bei 429/5xx,<br/>Kennungen sofort gehasht"]
+        L3[("build_out/inat_new_species.parquet<br/>build_out/inat_log.json")]
+        L1 --> L2 --> L3
+    end
+
+    subgraph TRA["Transformation Teil 2"]
+        B1["src/build_serving_tables.py"]
+        B2["cell_platform: Quote, Aufwand, Landnutzung,<br/>expected_coverage und residual aus<br/>binomialem Aufwandsmodell je Plattform,<br/>below_expectation bei Rest unter -2"]
+        B3["cell_species: gemeldet ja/nein je Plattform"]
+        B4["src/hypothesis_tests.py<br/>binomiale GLM zu H1-H3,<br/>5 Sensitivitaetslaeufe"]
+        B1 --> B2 & B3
+    end
+
+    subgraph CHK["Pruefungen (Gate)"]
+        K1["src/check_outputs.py<br/>35 Datenpruefungen"]
+        K2["pytest app tests<br/>Werte der App gegen die Analysetabelle"]
+        K3["src/freeze.py check-outputs<br/>byte-stabiler Datenstand"]
+    end
+
+    subgraph PUB["Serving: Veroeffentlichung"]
+        S1["src/publish_snapshot.py"]
+        S2[("snapshots/&lt;Zeit&gt;/ mit Pruefsummen")]
+        S3[("snapshots/current<br/>atomar umgeschaltet")]
+        S1 --> S2 --> S3
+    end
+
+    subgraph APP["Serving: Anwendung"]
+        P1["app/coverage_explorer.py (marimo)<br/>Karte je Plattform, Abweichung von der Erwartung,<br/>Kennzahlen und fehlende Arten pro Quadrat"]
+        P2["Dockerfile: nur App und Serving-Tabellen im Image,<br/>keine Beobachter-Hashes; Healthcheck /health"]
+        P1 --> P2
+    end
+
+    subgraph OPS["DataOps und Deployment"]
+        D1["run_all.sh (Orchestrierung)<br/>Abbruch beim ersten Fehler"]
+        D2[".github/workflows/ci.yml<br/>bei jedem Push: Pipeline auf frischem Klon,<br/>Vergleich der Serving-Tabellen, Image-Build, Startprobe"]
+        D3["deploy/cloudrun.sh<br/>Build linux/amd64, Push in Artifact Registry"]
+        D4["Cloud Run europe-west6<br/>1 vCPU / 1 GiB, 0-3 Instanzen,<br/>Session-Affinitaet, Concurrency 20"]
+        D5["Anmeldung ohne Schluessel:<br/>Workload Identity Federation, nur main"]
+        D6["docker-compose.scale.yml + deploy/nginx.conf<br/>Replikas hinter nginx, Sticky Sessions;<br/>loadtest/loadtest.py"]
+        D2 --> D3 --> D4
+        D5 -.-> D2
+    end
+
+    A1 --> B1
+    A2 --> B1
+    A3 -.-> K3
+    A1 --> B4
+    B2 & B3 --> K1 --> K2 --> K3
+    K3 -.->|"bestanden"| S1
+    S3 --> P1
+    L3 --> P1
+    B2 & B3 --> P1
+    D1 --> B1
+    D1 --> K1
+    D1 --> S1
+    P2 --> D3
+    P2 -.-> D6
+    D4 --> U1["Dozierende und Fachpersonen<br/>https://birdreports-b566pu3mka-oa.a.run.app"]
+
+    subgraph UC2["Undercurrents in Teil 2"]
+        direction LR
+        W1["Security: Hashes bleiben in der Pipeline,<br/>Image und App nur mit aggregierten Zahlen"]
+        W2["DataOps: CI/CD, Pruefsummen, Snapshot-Gate, Protokolle"]
+        W3["Orchestration: run_all.sh, Timer fuer die Live-Ebene"]
+        W4["Data Architecture: Analyse eingefroren,<br/>Live-Ebene getrennt"]
+    end
+```
+
 | Baustein | Datei | Aufgabe |
 |---|---|---|
 | Live-Ingestion | `src/ingest_inaturalist.py` | iNaturalist-API (Schweiz, Vögel, Forschungsqualität, April–Juli seit 2025); inkrementell über `updated_since` mit Upsert über die Beobachtungs-ID, `--full` als Vollabgleich; 1 Anfrage/s, Retry bei 429/5xx; schreibt `build_out/inat_new_species.parquet` und `inat_log.json` |
