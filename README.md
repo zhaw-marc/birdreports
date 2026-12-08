@@ -1,5 +1,7 @@
 # Birdreports
 
+**Live-App (Teil 2):** https://birdreports-b566pu3mka-oa.a.run.app — Cloud Run, Region Zürich, öffentlich erreichbar. Der erste Aufruf nach einer Pause braucht wegen des Kaltstarts einige Sekunden. Details in [App «Abdeckungs-Explorer» (Teil 2)](#app-abdeckungs-explorer-teil-2).
+
 Projektarbeit im Modul Data Engineering (HS26, ZHAW). Wir untersuchen, wie vollständig Citizen-Science-Plattformen die Brutverbreitung von Vögeln in der Schweiz abbilden, und ob sich die Lücken mit der Landnutzung erklären lassen.
 
 ## Gruppe
@@ -96,7 +98,7 @@ marimo run  notebooks/birdreports.py    # nur lesen
 
 ## App «Abdeckungs-Explorer» (Teil 2)
 
-**Live:** https://birdreports-b566pu3mka-oa.a.run.app (Cloud Run, Zürich; wird bei jedem Push auf `main` automatisch neu deployt, erster Aufruf nach Pause mit Kaltstart von einigen Sekunden)
+**Live:** https://birdreports-b566pu3mka-oa.a.run.app (Cloud Run, Region Zürich; wird bei jedem Push auf `main` automatisch neu deployt, erster Aufruf nach Pause mit Kaltstart von einigen Sekunden)
 
 Die marimo-App `app/coverage_explorer.py` zeigt pro 5-km-Quadrat, welcher Anteil der Brutvogelarten auf eBird, iNaturalist, Observation.org oder allen Plattformen gemeldet wurde, wahlweise auch den Meldeaufwand. Nach einem Klick auf ein Quadrat folgen Kennzahlen, Plattformvergleich, Landnutzung, die Einordnung gegenüber allen Quadraten sowie die gemeldeten und fehlenden Arten. Die App liest nur `analysis_cells.parquet`, `cell_species.parquet` und `build_log.json` aus `build_out/` (oder aus `BIRDREPORTS_DATA`).
 
@@ -116,7 +118,7 @@ docker compose up --build               # als Container, http://localhost:8080
 | CI/CD | `.github/workflows/ci.yml` | bei jedem Push: `run_all.sh --analysis-only` auf frischem Klon, Vergleich der Serving-Tabellen, Image-Build und Startprobe; bei Push auf `main` danach automatisches Deployment auf Cloud Run |
 | Container | `Dockerfile`, `docker-compose.yml` | nur App und Serving-Tabellen im Image (keine Beobachter-Hashes); Healthcheck und Neustart |
 | Skalierung | `docker-compose.scale.yml`, `deploy/nginx.conf`, `loadtest/loadtest.py` | mehrere Replikas hinter nginx mit Sticky Sessions; Lasttest |
-| Deployment | `deploy/setup_gcp.sh`, `deploy/cloudrun.sh` | einmalige Einrichtung (APIs, Artifact Registry, Service-Konto, Workload Identity Federation nur für `main`); Cloud Run in europe-west6, 1 vCPU / 1 GiB, 0 bis 3 Instanzen, Session-Affinität, standardmässig nicht öffentlich |
+| Deployment | `deploy/setup_gcp.sh`, `deploy/cloudrun.sh` | einmalige Einrichtung (APIs, Artifact Registry, Service-Konto, Workload Identity Federation nur für `main`); Cloud Run in europe-west6, 1 vCPU / 1 GiB, 0 bis 3 Instanzen, Session-Affinität; das Skript deployt ohne öffentlichen Zugang, die Repository-Variable `CLOUD_RUN_PUBLIC=true` schaltet ihn frei (für die Begutachtung gesetzt) |
 
 Die Live-Ebene ist von der Analyse getrennt: Sie ändert weder `analysis_cells` noch die Hypothesentests. Der Abruf läuft per Timer (z. B. cron oder Cloud Scheduler) und danach `./run_all.sh --analysis-only`, das die App nur nach bestandenen Tests auf den neuen Stand umschaltet.
 
