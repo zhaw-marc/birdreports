@@ -2,6 +2,8 @@
 
 **Live-App (Teil 2):** https://birdreports-b566pu3mka-oa.a.run.app — Cloud Run, Region Zürich, öffentlich erreichbar. Der erste Aufruf nach einer Pause braucht wegen des Kaltstarts einige Sekunden. Details in [App «Abdeckungs-Explorer» (Teil 2)](#app-abdeckungs-explorer-teil-2).
 
+**Hinweis zu diesem Branch:** `abgabe2` hält den Stand der Abgabe von Teil 2 fest und führt deshalb keine Workflow-Datei mit — hier läuft keine Pipeline. CI/CD und das automatische Deployment auf Cloud Run sind auf `main` konfiguriert; die Beschreibungen weiter unten beziehen sich darauf (Details unter [Betrieb (Teil 2)](#betrieb-teil-2)). Die oben verlinkte Live-App läuft unverändert und wird aus `main` deployt.
+
 Projektarbeit im Modul Data Engineering (HS26, ZHAW). Wir untersuchen, wie vollständig Citizen-Science-Plattformen die Brutverbreitung von Vögeln in der Schweiz abbilden, und ob sich die Lücken mit der Landnutzung erklären lassen.
 
 ## Gruppe
@@ -195,10 +197,12 @@ flowchart TB
 |---|---|---|
 | Live-Ingestion | `src/ingest_inaturalist.py` | iNaturalist-API (Schweiz, Vögel, Forschungsqualität, April–Juli seit 2025); inkrementell über `updated_since` mit Upsert über die Beobachtungs-ID, `--full` als Vollabgleich; 1 Anfrage/s, Retry bei 429/5xx; schreibt `build_out/inat_new_species.parquet` und `inat_log.json` |
 | Snapshot | `src/publish_snapshot.py` | kopiert die Serving-Tabellen nach `snapshots/<Zeit>/` mit Prüfsummen und schaltet `snapshots/current` atomar um, erst nach bestandenen Prüfungen und Tests (letzter Schritt in `run_all.sh`) |
-| CI/CD | `.github/workflows/ci.yml` | bei jedem Push: `run_all.sh --analysis-only` auf frischem Klon, Vergleich der Serving-Tabellen, Image-Build und Startprobe; bei Push auf `main` danach automatisches Deployment auf Cloud Run |
+| CI/CD | `.github/workflows/ci.yml` (nur auf `main`) | bei jedem Push: `run_all.sh --analysis-only` auf frischem Klon, Vergleich der Serving-Tabellen, Image-Build und Startprobe; bei Push auf `main` danach automatisches Deployment auf Cloud Run |
 | Container | `Dockerfile`, `docker-compose.yml` | nur App und Serving-Tabellen im Image (keine Beobachter-Hashes); Healthcheck und Neustart |
 | Skalierung | `docker-compose.scale.yml`, `deploy/nginx.conf`, `loadtest/loadtest.py` | mehrere Replikas hinter nginx mit Sticky Sessions; Lasttest |
 | Deployment | `deploy/setup_gcp.sh`, `deploy/cloudrun.sh` | einmalige Einrichtung (APIs, Artifact Registry, Service-Konto, Workload Identity Federation nur für `main`); Cloud Run in europe-west6, 1 vCPU / 1 GiB, 0 bis 3 Instanzen, Session-Affinität; das Skript deployt ohne öffentlichen Zugang, die Repository-Variable `CLOUD_RUN_PUBLIC=true` schaltet ihn frei (für die Begutachtung gesetzt) |
+
+CI/CD ist auf `main` konfiguriert: Dort liegt `.github/workflows/ci.yml`, dort rechnet die Pipeline bei jedem Push die Analyse auf einem frischen Klon nach, baut das Image und prüft den Start. Das anschliessende Deployment auf Cloud Run ist zusätzlich auf `main` eingeschränkt — im Workflow über die Bedingung `github.ref == 'refs/heads/main'`, in der Google Cloud über die Workload Identity Federation, die nur diesem Branch vertraut. Dieser Abgabe-Branch führt die Workflow-Datei nicht mit: Er hält den abgegebenen Stand unverändert fest und löst weder Pipeline noch Deployment aus.
 
 Die Live-Ebene ist von der Analyse getrennt: Sie ändert weder `analysis_cells` noch die Hypothesentests. Der Abruf läuft per Timer (z. B. cron oder Cloud Scheduler) und danach `./run_all.sh --analysis-only`, das die App nur nach bestandenen Tests auf den neuen Stand umschaltet.
 
@@ -244,7 +248,7 @@ birdreports/
 │   └── coverage_data.py         # Datenschicht der App
 ├── tests/                       # Tests von Ingestion und Snapshot
 ├── deploy/cloudrun.sh           # Deployment auf Google Cloud Run
-├── .github/workflows/ci.yml     # CI: Pipeline, Tests, Image
+├── .github/workflows/ci.yml     # CI: Pipeline, Tests, Image (nur auf main)
 ├── Dockerfile, docker-compose.yml
 ├── src/
 │   ├── download_data.py         # Bezug der drei Rohquellen mit Protokoll
