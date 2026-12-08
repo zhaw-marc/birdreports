@@ -91,14 +91,28 @@ def notebook(cell_species):
     return defs, detail
 
 
+def test_map_selection_is_handled_by_marimo(notebook):
+    """Die Karte muss marimos eigene Punktauswahl benutzen.
+
+    Mit einem eigenen alt.selection_point im Chart setzt mo.ui.altair_chart
+    chart_selection auf False, und ein Klick kommt nie im Python-Code an (im Browser
+    nur die Meldung «Failed update value»).
+    """
+    defs, _ = notebook
+    chart = defs["map_chart"]
+    assert chart._args.args["chart-selection"] == "point"
+    assert not [p for p in chart._spec.get("params", []) if "select" in str(p)]
+
+
 def test_map_click_selects_one_cell(notebook):
     defs, _ = notebook
     chart = defs["map_chart"]
     assert len(chart.value) == 0  # ohne Klick keine Auswahl
-    cell_id = int(defs["quadrat_plattform"].cell_id.iloc[10])
+    # So sendet marimo einen Klick: Zeilennummer der Chartdaten, 1-basiert.
+    expected = int(chart.dataframe.cell_id.iloc[10])
     picked = chart._convert_value(
-        {"quadrat": {"cell_id": [cell_id], "vlPoint": {"or": [{"cell_id": cell_id}]}}})
-    assert picked.cell_id.tolist() == [cell_id]
+        {"select_point": {"vlPoint": {"or": [{"_vgsid_": 11}]}, "_vgsid_": [11]}})
+    assert picked.cell_id.tolist() == [expected]
 
 
 @pytest.mark.parametrize("view", ["coverage", "records", "residual"])
@@ -106,7 +120,7 @@ def test_map_views(notebook, view):
     defs, _ = notebook
     from coverage_explorer import app
     map_cell = next(c.cell for c in app._cell_manager.cell_data()
-                    if "selection_point" in c.cell._cell.code)
+                    if "map_chart = mo.ui.altair_chart" in c.cell._cell.code)
     kwargs = {k: defs[k] for k in map_cell.refs if k in defs}
     kwargs["view"] = type("Radio", (), {"value": view})()
     _, out_defs = map_cell.run(**kwargs)

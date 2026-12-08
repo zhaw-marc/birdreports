@@ -122,7 +122,6 @@ def _(alt, cd, get_cell, mo, platform, quadrat_plattform, view):
     _width = 720
     _height = round(_width * (_data.n_max.max() - _data.n_min.min())
                     / (_data.e_max.max() - _data.e_min.min()))
-    _pick = alt.selection_point(fields=["cell_id"], name="quadrat")
     if view.value == "coverage":
         _color = alt.Color("coverage:Q", scale=alt.Scale(scheme="viridis", domain=[0, 1]),
                            legend=alt.Legend(title="Abdeckungsquote", format="%"))
@@ -157,10 +156,13 @@ def _(alt, cd, get_cell, mo, platform, quadrat_plattform, view):
                      alt.Tooltip("records:Q", title="Meldungen"),
                      alt.Tooltip("effort_class:N", title="Aufwand")],
         )
-        .add_params(_pick)
         .properties(width=_width, height=_height)
     )
-    map_chart = mo.ui.altair_chart(_chart, chart_selection=False, legend_selection=False)
+    # Die Auswahl macht marimo selbst (chart_selection="point"). Ein eigener
+    # alt.selection_point im Chart wuerde das abschalten: mo.ui.altair_chart setzt
+    # chart_selection auf False, sobald das Diagramm schon einen Auswahlparameter hat,
+    # und dann kommt kein Klick mehr im Python-Code an.
+    map_chart = mo.ui.altair_chart(_chart, chart_selection="point", legend_selection=False)
     map_chart
     return (map_chart,)
 
