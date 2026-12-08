@@ -113,8 +113,10 @@ def build_cell_platform(cells):
         })
         part["effort_class"] = effort_classes(part.records)
         p, residual, dispersions[name] = expected_coverage(part)
-        part["expected_coverage"] = p
-        part["residual"] = residual
+        # Auf 10 Stellen gerundet: Ohne Rundung unterscheiden sich die Werte je nach Rechner
+        # um rund 1e-15, und die Datei waere nicht mehr byte-gleich.
+        part["expected_coverage"] = np.round(p, 10)
+        part["residual"] = np.round(residual, 10)
         # Ohne Meldungen ist die Quote zwangsläufig 0; das ist fehlender Aufwand, kein Befund.
         part["below_expectation"] = (residual < BELOW_EXPECTATION) & (part.records > 0)
         parts.append(part)

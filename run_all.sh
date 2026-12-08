@@ -46,6 +46,9 @@ if [[ $ANALYSIS_ONLY -eq 0 ]]; then
   step "Ingestion: Rohdaten beziehen (vorhandene Dateien bleiben)"
   "$PYTHON" src/download_data.py
 
+  step "Rohdaten gegen den eingefrorenen Stand pruefen (freeze/inputs.json)"
+  "$PYTHON" src/freeze.py check-inputs
+
   step "Transformation Teil 1: initiale Analyse der Datengrundlage"
   "$PYTHON" src/profile_data.py "$LANDUSE" "$PLATFORM" "$REFERENCE" "$MAPPING"
 

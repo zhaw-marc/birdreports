@@ -1,5 +1,5 @@
 {
- "started": "2026-10-20 14:41:25",
+ "started": "2026-12-06 17:13:22",
  "inputs": {
   "landuse": "data/ag-b-00/ag-b-00.03-37-area-current-csv.csv",
   "platforms": "data/0024005-260928105237408.csv",
@@ -19,7 +19,8 @@
   "min_hectares": 1000,
   "excluded_uncertainty_m": 7070,
   "min_breeding_year": 2020,
-  "max_uncertainty_inaturalist_m": 2500
+  "max_uncertainty_inaturalist_m": 2500,
+  "include_10km": false
  },
  "platform_rows_after_filter": 605578,
  "inaturalist_rows_too_uncertain": 2455,
@@ -40,6 +41,6 @@
  "coverage_inaturalist_mean_percent": 5.2,
  "coverage_observation_org_mean_percent": 5.5,
  "coverage_any_mean_percent": 39.9,
- "analysis_database_mb": 18.9,
- "finished": "2026-10-20 14:41:30"
+ "analysis_database_mb": 19.1,
+ "finished": "2026-12-06 17:13:37"
 }

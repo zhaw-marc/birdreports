@@ -14,7 +14,8 @@
    "min_hectares": 1000,
    "excluded_uncertainty_m": 7070,
    "min_breeding_year": 0,
-   "max_uncertainty_inaturalist_m": 2500
+   "max_uncertainty_inaturalist_m": 2500,
+   "include_10km": false
   },
   "cells": 1637,
   "reference_pairs": 127269,

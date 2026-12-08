@@ -150,6 +150,9 @@ in_ch = (np.isfinite(east) & np.isfinite(north) & (east >= BBOX[0]) & (east <= B
 note("platform_outside_bbox", int((~in_ch).sum()))
 platform = platform[in_ch].copy()
 platform["cell_id"] = cell_id(platform.east.to_numpy(), platform.north.to_numpy())
+# LV95 auf Millimeter gerundet, erst nach cell_id: Die Umrechnung streut je nach
+# PROJ-Version um rund 1e-8 m, sonst waere die Datei nicht byte-gleich.
+platform[["east", "north"]] = platform[["east", "north"]].round(3)
 platform["observer_hash"] = hash_observer(platform.recordedBy)
 platform = platform.drop(columns=["datasetKey", "recordedBy"])
 note("platform_rows_clean", len(platform))
@@ -177,6 +180,7 @@ note("reference_renamed_species",
 east, north = TO_LV95.transform(reference.lon.to_numpy(float), reference.lat.to_numpy(float))
 reference["east"], reference["north"] = east, north
 reference["cell_id"] = cell_id(east, north)
+reference[["east", "north"]] = reference[["east", "north"]].round(3)
 reference["ten_km"] = reference.uncertainty_m == UNCERTAINTY_10KM
 
 # Je Art und Quadrat bleibt eine Zeile: juengstes Brutjahr, kleinste Ungenauigkeit.
@@ -200,6 +204,7 @@ landuse = con.execute(f"""
            SUM((AS_4 = 4)::INT) AS ha_unproductive
     FROM read_csv('{LANDUSE_CSV}', delim=';', header=true)
     GROUP BY 1
+    ORDER BY 1   -- feste Reihenfolge, sonst ist die Parquet-Datei nicht byte-gleich
 """).df()
 for land_class in LAND_CLASSES.values():
     landuse[f"share_{land_class}"] = landuse[f"ha_{land_class}"] / landuse.hectares
